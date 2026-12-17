@@ -1,0 +1,2096 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none';">
+<meta name="description" content="Pawtrait 宠物卡通肖像画：上传宠物照片，3 秒生成手绘绘本风卡通肖像画，支持实时取色、花纹重绘、动态摸头与高清纪念卡导出。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3QgeD0iNCIgeT0iNiIgd2lkdGg9IjU2IiBoZWlnaHQ9IjUyIiByeD0iMjIiIGZpbGw9IiNmZmM5YWMiIHN0cm9rZT0iIzU1MzgyYSIgc3Ryb2tlLXdpZHRoPSIzLjUiLz48Y2lyY2xlIGN4PSIyMCIgY3k9IjI1IiByPSI1IiBmaWxsPSIjNTUzODJhIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSIxOSIgcj0iNSIgZmlsbD0iIzU1MzgyYSIvPjxjaXJjbGUgY3g9IjQ0IiBjeT0iMjUiIHI9IjUiIGZpbGw9IiM1NTM4MmEiLz48ZWxsaXBzZSBjeD0iMzIiIGN5PSIzOSIgcng9IjEyIiByeT0iOS41IiBmaWxsPSIjNTUzODJhIi8+PC9zdmc+">
+<link rel="preload" as="image" href="./assets/rig.png">
+<title>宠物卡通肖像画 | Pawtrait</title>
+<style>* { box-sizing:border-box }
+:root {
+  --ink:#000; --leaf:#255747; --mint:#ace4cc; --cloth:#e8f1e6;
+  --paper:#fffdf7; --line:#d8d8c8; --butter:#ffe9b3;
+  --pad:clamp(20px,2.5vw,34px); color-scheme:light;
+}
+body {
+  margin:0; min-height:100vh; color:var(--ink);
+  font:16px/1.45 "Times New Roman",SimSun,"Songti SC",serif;
+  background-color:var(--cloth);
+  background-image:linear-gradient(0deg,#99bfa12a 50%,transparent 50%),linear-gradient(90deg,#99bfa12a 50%,transparent 50%);
+  background-size:30px 30px;
+}
+[hidden] { display:none!important }
+button,input,textarea,output { font:inherit; color:inherit }
+button,input[type=color],input[type=range] { cursor:pointer }
+button {
+  padding:0; border:0; display:inline-flex; align-items:center; justify-content:center;
+  gap:7px; background:none; border-radius:9px; min-height:32px; white-space:nowrap;
+  transition:background-color .15s,box-shadow .15s,transform .15s,border-color .15s;
+}
+button:hover { background-color:#cedecc88 }
+button:active { transform:translateY(1px) }
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible {
+  outline:3px solid #227652; outline-offset:4px;
+}
+button:disabled { opacity:.46; cursor:default }
+.icon { display:block; width:19px; height:19px; flex:none }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(26px,2.4vw,35px); line-height:1.25; letter-spacing:.035em }
+h2,.name-row label { font-size:19px; font-weight:bold }
+h3 { font-size:17px; display:flex; align-items:center; gap:7px }
+
+.wrap { width:min(1240px,94%); margin:auto }
+header,.brand,.head-actions,.row,footer,footer span { display:flex; align-items:center }
+header,.row,footer { justify-content:space-between; gap:10px }
+header { padding:clamp(16px,3.2vh,38px) 2px clamp(16px,2.5vh,30px) }
+
+.brand { gap:11px }
+.brand b { font-size:30px; letter-spacing:-1.2px }
+.seal {
+  width:43px; height:41px; display:grid; place-items:center;
+  background:#ffc9ac; border:1.6px solid #55382a;
+  border-radius:48% 55% 50% 35%; transform:rotate(-12deg);
+  box-shadow:0 2px #a37759;
+}
+.seal .icon { width:26px; height:26px; stroke-width:1.65px }
+.brand-name {
+  font-size:20px; font-weight:bold; border-left:1px solid #98ac99;
+  margin-left:6px; padding-left:17px; line-height:1.05;
+}
+.head-actions { gap:10px }
+.head-btn { min-height:42px; font-size:15.5px; font-weight:bold; padding:3px 11px }
+#sample-bar button,#restore,#pick { padding:3px 7px; font-size:14.5px }
+.primary,.secondary,#auto {
+  font-weight:bold; min-height:44px; padding:9px 19px;
+  border:1.5px solid var(--leaf); background:var(--mint);
+  box-shadow:0 3px var(--leaf); border-radius:13px;
+}
+.primary:hover { background:#8edab7 }
+.primary:active,.secondary:active { transform:translateY(2px); box-shadow:none }
+.secondary { background:#fffef8; border-color:#b7b9a7; box-shadow:0 2px #c4c6b9 }
+.secondary:hover { background:#edf9f0 }
+#choose { background:var(--butter); border-color:#936236; box-shadow:0 2px #99683f }
+#choose:hover { background:#ffde96 }
+
+main {
+  display:grid; grid-template-columns:minmax(0,1.83fr) minmax(355px,1fr);
+  border-radius:26px;
+  box-shadow:0 4px #eeeee2,0 5px #a7b496,0 10px 4px #889a7a28,0 18px 34px #4c644324;
+  background:var(--paper); border:1px solid #a7b496;
+}
+.paper,.settings { padding:var(--pad); min-width:0 }
+.paper { display:flex; flex-direction:column }
+.intro { margin-bottom:clamp(14px,2.4vh,22px) }
+
+.scene {
+  position:relative; min-height:clamp(340px,29vw,416px); flex:1;
+  isolation:isolate; border-radius:14px; overflow:hidden;
+  outline:1px solid #96745128; outline-offset:-1px;
+}
+.meadow {
+  position:absolute; inset:0; z-index:-1; height:100%; width:100%;
+  object-fit:cover; object-position:center; pointer-events:none;
+}
+.photo-holder {
+  position:absolute; left:6%; top:50%; transform:translateY(-50%) rotate(-5deg);
+  width:min(31.5%,220px);
+}
+.polaroid {
+  position:relative; background:#fffcf6; padding:4.5% 4.5% 0; width:100%;
+  border-radius:3px; display:block;
+  box-shadow:0 1px 2px #674b3440,0 10px 16px #68544525;
+}
+.polaroid:hover { background:white; transform:rotate(2deg) }
+.polaroid:before {
+  content:""; width:45%; height:9%; position:absolute; left:28%; top:-4%;
+  transform:rotate(9deg);
+  background:repeating-linear-gradient(45deg,#ffeebc,#ffeebc 6px,#ffdd9c 6px,#ffdd9c 12px);
+  opacity:.88;
+  clip-path:polygon(0 0,100% 0,97% 23%,100% 38%,97% 57%,100% 78%,98% 100%,0 100%,2% 78%,0 51%,3% 31%);
+}
+.sheet { display:block; background:#eee9da; aspect-ratio:3/3.75; overflow:hidden }
+.sheet img { display:block; height:100%; width:100%; object-fit:cover }
+.sheet img.user { object-fit:contain }
+.caption {
+  display:flex; align-items:center; justify-content:center;
+  gap:6px; padding:4.5% 0; font-size:15px; font-weight:bold;
+}
+.caption .icon { width:16px; height:16px }
+.scribble {
+  position:absolute; left:41.5%; width:12.5%; top:35%;
+  transform:rotate(-8deg); pointer-events:none;
+}
+
+.pet {
+  display:flex; flex-direction:column; align-items:center;
+  position:absolute; top:50%; transform:translateY(-52%);
+  width:min(47%,344px); right:3.5%;
+}
+.touch { width:100%; display:block; border-radius:45%; cursor:pointer }
+.touch:hover { background:transparent; filter:drop-shadow(0 6px 5px #703e2418) }
+.touch canvas { display:block; width:100%; height:auto }
+#pet-name {
+  max-width:80%; font-size:19px; font-weight:bold;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
+  margin-top:-10px; padding:0 12px;
+  background:linear-gradient(transparent 56%,#ffd997bb 56%,#ffd997bb 89%,transparent 89%);
+  transform:rotate(-2.5deg); position:relative; z-index:2;
+}
+.drop-hint {
+  position:absolute; inset:6px; background:#fffdf7ed;
+  display:flex; justify-content:center; align-items:center; gap:10px;
+  font-size:20px; font-weight:bold; border:2px dashed var(--leaf);
+  border-radius:14px; pointer-events:none; z-index:5;
+}
+
+.photo-note,.moves span,footer { font-size:14.5px }
+.photo-note { margin:10px 0 16px; flex-wrap:wrap }
+#sample-bar { display:inline-flex; align-items:center; gap:3px; margin-right:-4px }
+#sample-bar button {
+  min-height:28px; padding:2px 9px; font-size:14px; border-radius:20px;
+  border:1px solid transparent; color:#3b493f;
+}
+#sample-bar button[aria-pressed="true"] {
+  background:#e1f4e8; border-color:#5b8f74; color:#000; font-weight:bold;
+}
+#sample-bar button .icon { width:14px; height:14px }
+#restore { margin-right:-6px }
+#restore .icon { height:16px; width:16px }
+
+.moves { margin-top:auto }
+#actions { margin-top:11px; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px }
+#actions button {
+  height:62px; flex-direction:column; border-radius:12px; gap:5px;
+  border:1px solid transparent; font-size:15px;
+}
+#actions button .icon { width:20px; height:20px; stroke:#514538 }
+button[aria-pressed="true"],#actions button[aria-pressed="true"] {
+  background:#e1f4e8; border-color:#478367; font-weight:bold;
+}
+
+.settings {
+  display:flex; flex-direction:column; justify-content:space-between;
+  border-radius:0 26px 26px 0; background:#fbfaf0;
+  border-left:1.5px dashed #c7c6b5; gap:18px;
+}
+.name-row { gap:12px }
+.name-row label { white-space:nowrap }
+.name { position:relative; flex:1; min-width:0 }
+.name .icon {
+  position:absolute; right:11px; top:50%; transform:translateY(-50%);
+  height:16px; width:16px; pointer-events:none;
+}
+#name {
+  width:100%; height:43px; border-radius:11px; border:1px solid #d2d6c7;
+  padding:6px 35px 6px 12px; background:white; font-size:18px;
+}
+.group { border-top:1px solid var(--line); padding-top:17px }
+.options,#palette { display:grid; gap:8px; margin-top:12px; grid-template-columns:repeat(5,1fr) }
+.options button {
+  border:1px solid #d9d9c8; background:white; border-radius:12px; min-height:43px;
+}
+.options button:hover { background:#edf7ee }
+.options button[aria-pressed="true"] {
+  background:#ddf3e6; border-color:#497656; box-shadow:0 0 0 .5px #497656;
+}
+#patterns { grid-template-columns:repeat(4,1fr) }
+#patterns button { padding:8px 2px; flex-direction:column; gap:3px }
+#patterns svg { height:43px; width:100%; max-width:59px; overflow:visible }
+#palette label {
+  display:flex; flex-direction:column; gap:8px; justify-content:center;
+  align-items:center; margin:3px 0 0; cursor:pointer; font-size:15px;
+}
+input[type=color],.chip {
+  width:40px; height:40px; border-radius:50%; padding:0;
+  border:2px solid white; box-shadow:0 0 0 1px #b9b9a8,0 2px 3px #5a413525;
+  background:none; overflow:hidden; flex:none;
+}
+input[type=color] { appearance:none }
+input[type=color]:hover { box-shadow:0 0 0 2px #50765e }
+input[type=color]::-webkit-color-swatch-wrapper { padding:0 }
+input[type=color]::-webkit-color-swatch { border:none; border-radius:50% }
+input[type=color]::-moz-color-swatch { border:none; border-radius:50% }
+#pick { margin-right:-7px }
+.mode-hint {
+  margin-top:8px; font-size:13.5px; color:#4f6659; background:#eef7f1;
+  border:1px solid #cbe3d4; border-radius:10px; padding:6px 10px; line-height:1.45;
+}
+#styles { gap:5px }
+#styles button { font-size:15px }
+.tone { margin-top:16px; gap:12px; font-size:16px }
+.tone output { min-width:40px; text-align:right; font-size:16.5px }
+input[type=range] { min-width:0; height:24px; flex:1; accent-color:#327458; margin:0 }
+
+footer { padding:20px 3px 22px; color:#2b362e }
+footer span { gap:7px }
+footer .icon { width:16px; height:16px }
+
+dialog {
+  color:#000; border:1px solid #dedbc9; border-radius:23px;
+  max-width:calc(100% - 28px); max-height:calc(100dvh - 28px);
+  padding:26px; background:var(--paper); box-shadow:0 10px 50px #1b281c33;
+}
+dialog::backdrop { background:#20352966; backdrop-filter:blur(5px) }
+dialog h2 { font-size:24px }
+dialog .close:not(.secondary) { width:35px; height:35px; border-radius:50% }
+
+#sampler { width:810px }
+.sample-body { display:grid; grid-template-columns:1.35fr 1fr; gap:24px; margin:20px 0 24px }
+.photo-area {
+  background:#edeee8; min-width:0; display:flex; align-items:center;
+  justify-content:center; border-radius:13px; overflow:hidden;
+}
+#source { position:relative; cursor:crosshair; touch-action:none; user-select:none; outline-offset:-3px; overflow:hidden }
+#source-canvas { display:block; height:auto; width:auto; max-height:min(490px,60vh); max-width:100% }
+#selection {
+  position:absolute; border:2px solid white; border-radius:8%;
+  box-shadow:0 0 0 1px #38342e90,0 0 0 720px #14272056; pointer-events:none;
+}
+#selection:before { content:""; position:absolute; inset:6%; border:1px dashed #ffffffad; border-radius:50% }
+#pin {
+  position:absolute; width:16px; height:16px; border-radius:50%;
+  border:2px solid white; box-shadow:0 0 0 1px #353326;
+  transform:translate(-50%,-50%); pointer-events:none;
+}
+#lens {
+  position:absolute; width:95px; height:95px; border-radius:50%;
+  border:3px solid white; box-shadow:0 3px 12px #5233214f;
+  pointer-events:none; top:10px; left:10px;
+}
+#auto { min-height:40px; width:100%; box-shadow:none; border:1px solid #c8d1c2; background:white }
+#auto[aria-pressed="true"] { background:#e1f4e8; border-color:#478367 }
+#sample-tip,#result,#delivery p,#ai-dialog p { line-height:1.58; font-size:15px; margin:11px 0 }
+#result:empty,#export-note:empty,#ai-note:empty { display:none }
+.resize { align-items:center; font-size:15px }
+.sample-controls h3 { margin-top:18px; padding-top:16px; border-top:1px solid var(--line) }
+#chips { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-top:12px }
+#chips button { display:flex; flex-direction:column; border:1px solid transparent; padding:8px 2px; font-size:15px }
+#chips button[aria-pressed="true"] { border-color:#478367 }
+.chip { width:31px; height:31px }
+#result { margin-bottom:0 }
+.dialog-actions { justify-content:flex-end }
+
+#delivery { width:516px }
+#delivery [data-export] {
+  display:flex; justify-content:flex-start; width:100%; text-align:left;
+  gap:14px; background:white; padding:14px 15px; margin-top:9px;
+  white-space:normal; border:1px solid #dadac9; border-radius:13px;
+}
+#delivery [data-export]:hover { background:#e1f4e8; border-color:#478367 }
+#delivery [data-export].featured { background:#f4fbf6; border-color:#7db396 }
+#delivery [data-export].featured:hover { background:#dcf4e5; border-color:#357258 }
+#delivery [data-export] span { flex:1 }
+#delivery [data-export] small { display:block; font-size:14px; color:#4b463d; margin-top:3px }
+#delivery [data-export] .icon:first-child { width:24px; height:24px; stroke:var(--leaf) }
+#export-note { color:var(--leaf); font-weight:bold; margin-bottom:0!important }
+
+#ai-dialog { width:560px }
+.ai-step {
+  background:#f8f5ea; border:1px solid #e4decb; border-radius:14px;
+  padding:13px 15px; margin-top:11px;
+}
+.ai-step h3 { font-size:16px; margin-bottom:6px; color:#1f4033 }
+.ai-step p { margin:0 0 9px!important; font-size:14.5px; color:#38322a }
+#ai-traits {
+  width:100%; min-height:58px; resize:vertical; border:1px solid #d4d3c3;
+  border-radius:10px; background:#fff; padding:8px 11px; font-size:14.5px; line-height:1.45;
+}
+.ai-btns { display:flex; gap:9px; flex-wrap:wrap }
+.ai-btns button { flex:1; min-height:40px; padding:7px 12px; font-size:15px }
+.ai-import-btn { width:100%; margin-top:4px }
+#ai-note { color:var(--leaf); font-weight:bold; margin-bottom:0!important }
+
+#toast {
+  position:fixed; bottom:24px; max-width:90%; width:max-content; margin:auto;
+  inset-inline:0; background:#fff1c9; padding:11px 20px; border-radius:15px;
+  border:1px solid #ac8753; box-shadow:0 3px 12px #5a412125; font-size:15.5px; z-index:20;
+}
+
+@media(max-height:800px) and (min-width:921px){
+  :root { --pad:22px }
+  .wrap { width:min(1150px,95%) }
+  header { padding-block:14px 15px }
+  .group { padding-top:13px }
+  .settings { gap:14px }
+  .intro { margin-bottom:13px }
+  .scene { min-height:325px }
+  .photo-holder { width:min(30.5%,192px); left:7.5% }
+  .pet { width:min(46%,308px); right:4% }
+  .photo-note { margin:7px 0 9px }
+  #actions { margin-top:8px }
+  #actions button { height:53px; gap:2px }
+  .options,#palette { margin-top:9px }
+  .tone { margin-top:12px }
+  footer { padding-block:14px 16px }
+}
+@media(max-width:1080px){
+  :root { --pad:20px }
+  .wrap { width:96% }
+  #actions { gap:2px }
+  .photo-note { font-size:14px }
+  .options { gap:5px }
+  #patterns svg { height:37px }
+  .name-row { gap:9px }
+  .name-row label { font-size:17px }
+}
+@media(max-width:920px){
+  .wrap { width:min(700px,94%) }
+  main { display:block }
+  .settings { border:0; border-top:1.5px dashed #c7c6b5; border-radius:0 0 26px 26px }
+  .scene { min-height:0; aspect-ratio:1.78 }
+  .photo-holder { width:31% }
+  .pet { width:47%; right:2% }
+  #patterns svg { height:48px }
+  footer { align-items:flex-start; flex-direction:column }
+  .sample-body { gap:14px; grid-template-columns:minmax(0,1.25fr) minmax(244px,1fr) }
+}
+@media(max-width:650px){
+  :root { --pad:15px }
+  body { font-size:15px }
+  header { padding-block:14px 16px }
+  .brand-name { display:none }
+  .head-actions,.brand { gap:6px }
+  .brand b { font-size:23px }
+  .seal { width:32px; height:32px }
+  .seal .icon { width:20px; height:20px }
+  .head-btn,.primary,.secondary { min-height:38px; gap:5px; padding:6px 10px; font-size:14.5px }
+  .head-btn .icon { display:none }
+  h1 { font-size:22px }
+  h2,.name-row label { font-size:17px }
+  .scene { aspect-ratio:1.5 }
+  .photo-holder { width:34% }
+  .pet { width:51%; right:1% }
+  #actions { grid-template-columns:repeat(4,1fr); gap:4px }
+  #actions button { height:46px; gap:3px; font-size:14px }
+  .sample-body { display:block; margin:9px 0 15px }
+  #source-canvas { max-height:35dvh }
+}
+@media(prefers-reduced-motion:reduce) { *,*::after,*::before { transition:none!important; animation:none!important } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="brand">
+    <span class="seal"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg></span>
+    <b>Pawtrait</b>
+    <span class="brand-name">宠物卡通肖像画</span>
+  </div>
+  <div class="head-actions">
+    <button id="ai-open" class="head-btn"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>免费 AI 原画</button>
+    <button id="import" class="head-btn"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>打开档案</button>
+    <button id="export" class="primary"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>导出肖像画</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="paper">
+    <div class="intro row">
+      <h1>宠物卡通肖像画</h1>
+      <button class="choose secondary" id="choose"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>选择宠物照片</button>
+    </div>
+
+    <div id="scene" class="scene">
+      <img class="meadow" id="meadow" alt="" src="./assets/meadow.webp" draggable="false">
+      <div class="photo-holder">
+        <button id="photo" title="点击照片，框选宠物脸或单独取色" class="polaroid">
+          <span class="sheet"><img id="original" src="./assets/real.webp" alt="青蛙的示例照片" draggable="false"></span>
+          <span class="caption"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg>框选宠物脸</span>
+        </button>
+      </div>
+      <svg class="scribble" viewBox="0 0 98 63" aria-hidden="true" fill="none" stroke="#945342" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 25C15 23 40 44 49 23C57 -1 25 -1 35 24C42 40 75 42 91 28 M77 25Q91 26 94 26Q92 29 86 41"/>
+      </svg>
+      <div class="pet">
+        <button class="touch" id="touch" title="点一下，摸摸头" aria-label="摸摸青蛙">
+          <canvas width="820" height="820" id="cat"></canvas>
+        </button>
+        <span id="pet-name">青蛙</span>
+      </div>
+      <div class="drop-hint" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>松开鼠标，放入宠物照片或四格原画</div>
+    </div>
+
+    <div class="photo-note row">
+      <span id="photo-note">可以直接拖入照片，支持 JPG、PNG、WebP</span>
+      <div id="sample-bar" role="group" aria-label="切换示例肖像">
+        <button data-sample="base" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>青蛙原画</button>
+        <button data-sample="trial" aria-pressed="false">AI 青蛙</button>
+        <button data-sample="black" aria-pressed="false">AI 小黑猫</button>
+      </div>
+    </div>
+
+    <div class="moves">
+      <div class="row"><h2>试试动态姿态</h2><span>轻点宠物也能摸摸头</span></div>
+      <div id="actions" aria-label="动作预览">
+        <button data-pose="sit"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M8 14v.5"/><path d="M16 14v.5"/><path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/></svg>坐好</button>
+        <button data-pose="pet"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>摸摸头</button>
+        <button data-pose="wave"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>招手</button>
+        <button data-pose="tilt"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>歪头</button>
+        <button data-pose="stretch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></svg>伸懒腰</button>
+        <button data-pose="jump"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m18 9-6-6-6 6"/><path d="M12 3v14"/><path d="M5 21h14"/></svg>跳一跳</button>
+        <button data-pose="nap"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>打盹</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="settings" aria-label="定制宠物卡通肖像">
+    <div class="row name-row">
+      <label for="name">宠物名字</label>
+      <div class="name">
+        <input type="text" id="name" value="青蛙" maxlength="24" spellcheck="false" autocomplete="off">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="m15 5 4 4"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>
+      </div>
+      <button id="restore" title="还原本次取色或打开档案时的设置"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>还原</button>
+    </div>
+
+    <div class="group">
+      <h2>毛发花纹</h2>
+      <div id="patterns" class="options">
+        <button data-pattern="tabby">狸花</button>
+        <button data-pattern="solid">纯色</button>
+        <button data-pattern="tuxedo">奶牛</button>
+        <button data-pattern="calico">三花</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <h2>专属配色</h2>
+        <button id="pick"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12"/><path d="m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z"/><path d="m2 22 .414-.414"/></svg>从照片取色</button>
+      </div>
+      <div id="palette"></div>
+      <p id="ai-mode-hint" class="mode-hint" hidden>当前展示独立 AI 四格原画；调整花纹或取色将自动切换到手绘重绘模式，绘画风格可直接调节。</p>
+    </div>
+
+    <div class="group">
+      <h2>绘画风格</h2>
+      <div id="styles" class="options">
+        <button data-style="original">原画</button>
+        <button data-style="crayon">蜡笔</button>
+        <button data-style="water">水彩</button>
+        <button data-style="oil">油画</button>
+        <button data-style="pencil">彩铅</button>
+      </div>
+      <div class="row tone">
+        <label for="amount">色彩浓度</label>
+        <input type="range" id="amount" min="0" max="100" value="85">
+        <output for="amount" id="percent">85%</output>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>照片只在本机处理，不会上传</span>
+  <span>免费离线独立画室 · 支持实拍取色重绘与 AI 四格原画自动去背</span>
+</footer>
+
+<input id="upload" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
+<input id="profile" type="file" accept=".pawtrait,.mimepet,.json,application/json,image/png,image/jpeg,image/webp" hidden>
+<input id="sheet-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+
+<dialog id="sampler" aria-labelledby="sample-title">
+  <div class="row"><h2 id="sample-title">给宠物取色</h2><button class="close" aria-label="取消取色"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <div class="sample-body">
+    <div class="photo-area">
+      <div id="source" tabindex="0" role="group" aria-label="取色照片。方向键移动取色框，加减键调整尺寸，回车键取色。">
+        <canvas id="source-canvas"></canvas>
+        <div id="selection"></div><div id="pin" hidden></div>
+        <canvas width="126" height="126" id="lens" hidden></canvas>
+      </div>
+    </div>
+    <div class="sample-controls">
+      <button id="auto"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg>框选宠物脸取色</button>
+      <p id="sample-tip"></p>
+      <div class="row resize"><label for="size">选框大小</label><input id="size" min="5" max="100" type="range"></div>
+      <h3><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12"/><path d="m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z"/><path d="m2 22 .414-.414"/></svg>单独取色</h3>
+      <div id="chips"></div>
+      <p id="result" role="status"></p>
+    </div>
+  </div>
+  <div class="row dialog-actions">
+    <button class="close secondary">取消</button>
+    <button id="apply" class="primary"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>应用到肖像画</button>
+  </div>
+</dialog>
+
+<dialog id="ai-dialog" aria-labelledby="ai-title">
+  <div class="row"><h2 id="ai-title">免费 AI 定制专属原画</h2><button class="close" aria-label="关闭"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <p>完全免费、无需任何 API 密钥。用豆包、即梦、Gemini 或 ChatGPT 免费版生成同款手绘四格原画，拖进来自动去背即可获得 100% 还原自家宠物的动态肖像。</p>
+  <div class="ai-step">
+    <h3>1. 补充想保留的宠物特征（可选）</h3>
+    <textarea id="ai-traits" placeholder="例如：额头 M 纹、琥珀大眼、白手套、戴红项圈和金色猫猫头铭牌……"></textarea>
+  </div>
+  <div class="ai-step">
+    <h3>2. 下载四格模板并复制双语提示词</h3>
+    <p>将「宠物照片 + 四格模板 + 提示词」一并发给任意免费 AI 生图工具出图。</p>
+    <div class="ai-btns">
+      <button id="dl-template" class="secondary"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>下载四格模板</button>
+      <button id="copy-prompt" class="secondary"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>复制免费提示词</button>
+    </div>
+  </div>
+  <div class="ai-step">
+    <h3>3. 导入 AI 四格图（自动智能去背）</h3>
+    <p>无论是透明 PNG 还是纯白底 JPG/PNG，本机浏览器都会自动抠图去背并动起来。</p>
+    <button id="import-sheet" class="primary ai-import-btn"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>导入四格原画 PNG / JPG</button>
+  </div>
+  <p id="ai-note" role="status"></p>
+</dialog>
+
+<dialog id="delivery" aria-labelledby="save-title">
+  <div class="row"><h2 id="save-title">导出宠物卡通肖像画</h2><button class="close" aria-label="关闭导出"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <p>所有文件均在本机生成，不含你的原始照片。</p>
+  <button data-export="card" class="featured"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m20 13.7-2.1-2.1a2 2 0 0 0-2.8 0L9.7 17"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><circle cx="10" cy="8" r="2"/></svg><span><b>高清肖像纪念卡 .png</b><small>1200×1500 绘本画框纪念海报（含名字签名与背景），适合壁纸、打印与分享。</small></span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+  <button data-export="png"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/><path d="M8 13h.01"/><path d="M16 13h.01"/><path d="M10 16s.8 1 2 1c1.3 0 2-1 2-1"/></svg><span><b>透明背景贴纸 .png</b><small>1024×1024 高清透明底单图（保留当前动作与画风），适合头像与表情包。</small></span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+  <button data-export="html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></svg><span><b>互动肖像网页 .html</b><small>双击即可离线打开，摸摸头就能做全套手绘连贯动作，可送给朋友。</small></span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+  <button data-export="pawtrait"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"/><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"/></svg><span><b>肖像工程档案 .pawtrait</b><small>保存名字、花纹、配色、画风或原画，下次可直接打开继续调整。</small></span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+  <button data-export="mimepet"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg><span><b>通用桌宠档案 .mimepet</b><small>导出标准四格手绘动画包，可直接导入「咪咪之家」等桌面陪伴应用。</small></span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+  <p id="export-note" role="status"></p>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<script>/* Lucide
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */</script>
+<script id="engine">// Pawtrait · Unified v5 4-part hand-drawn animation & real-time watercolor recoloring engine.
+// Smooth 60fps zero-deformation animation + <6ms live pattern/color synthesis on v5 artwork.
+(function () {
+ 'use strict';
+ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+ function fail(reason) { throw new Error(reason); }
+ const bad = '四格部件图的布局不合适，已保留当前形象。';
+
+ const STYLE_FILTERS = {
+  original: { sat: 1.00, bri: 1.00, con: 1.00, hue: 0, sepia: 0.00 },
+  crayon:   { sat: 1.12, bri: 0.99, con: 1.07, hue: 0, sepia: 0.03 },
+  water:    { sat: 0.88, bri: 1.07, con: 0.94, hue: 1, sepia: 0.04 },
+  oil:      { sat: 1.20, bri: 0.97, con: 1.11, hue: -3, sepia: 0.11 },
+  pencil:   { sat: 0.76, bri: 1.06, con: 0.92, hue: 0, sepia: 0.07 }
+ };
+
+ function cssFilter(opt) {
+  if (!opt) return 'none';
+  const base = STYLE_FILTERS[opt.style] || STYLE_FILTERS.original;
+  const amt = clamp(Number(opt.amount ?? 85), 0, 100);
+  // 85 => 1.00 neutral multiplier for the selected style
+  const satFactor = 0.42 + (amt / 85) * 0.58;
+  const sat = +(base.sat * satFactor).toFixed(3);
+  if (Math.abs(sat - 1) < 0.005 && base.bri === 1 && base.con === 1 && !base.hue && !base.sepia) return 'none';
+  const parts = [];
+  if (Math.abs(sat - 1) >= 0.005) parts.push('saturate(' + sat + ')');
+  if (base.bri !== 1) parts.push('brightness(' + base.bri + ')');
+  if (base.con !== 1) parts.push('contrast(' + base.con + ')');
+  if (base.hue) parts.push('hue-rotate(' + base.hue + 'deg)');
+  if (base.sepia) parts.push('sepia(' + base.sepia + ')');
+  return parts.join(' ') || 'none';
+ }
+
+ function checkPng(src) {
+  if (typeof src !== 'string' || src.length > 16777238 || !src.startsWith('data:image/png;base64,iVBORw0KGgo')) {
+   fail('请选择 12 MB 以内的 PNG / JPG / WebP 四格图。');
+  }
+  const a = atob(src.slice(22, 62));
+  const get = i => ((a.charCodeAt(i) * 256 + a.charCodeAt(i + 1)) * 256 + a.charCodeAt(i + 2)) * 256 + a.charCodeAt(i + 3);
+  const n = get(16);
+  if (n !== get(20) || n < 512 || n > 2048 || n % 2) {
+   fail('部件图须为 512 到 2048 像素的正方形图片。');
+  }
+  return n;
+ }
+
+ // Automatically convert solid-background 4-panel images from free AI tools (Doubao, Jimeng, Gemini, etc.)
+ // into crisp square transparent PNGs without damaging dark outlines or white fur inside the pet.
+ async function normalizeSheet(src) {
+  if (typeof src === 'string' && src.startsWith('data:image/png;base64,iVBORw0KGgo')) {
+   try {
+    const n = checkPng(src);
+    const img = new Image(); img.src = src; await img.decode();
+    if (img.naturalWidth === n && img.naturalHeight === n) {
+     const test = document.createElement('canvas'); test.width = test.height = 64;
+     const tc = test.getContext('2d', { willReadFrequently: true });
+     tc.drawImage(img, 0, 0, 64, 64);
+     const td = tc.getImageData(0, 0, 64, 64).data;
+     let borderTransparent = 0, borderTotal = 0;
+     for (let i = 0; i < 64; i++) {
+      for (const [x, y] of [[i, 0], [i, 63], [0, i], [63, i]]) {
+       borderTotal++;
+       if (td[(y * 64 + x) * 4 + 3] < 40) borderTransparent++;
+      }
+     }
+     if (borderTransparent > borderTotal * 0.78) return { sheet: src, matted: false };
+    }
+   } catch {}
+  }
+
+  const img = new Image(); img.src = src;
+  try { await img.decode(); } catch { fail('图片解码失败，请检查文件是否完整。'); }
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  if (!nw || !nh || nw < 256 || nh < 256 || nw * nh > 65e6) fail('图片尺寸不合适，建议上传 512 到 2048 像素的正方形四格图。');
+  const aspect = nw / nh;
+  if (aspect < 0.75 || aspect > 1.33) fail('四格图需要接近正方形，请检查是否裁切变形。');
+
+  const side = Math.min(1024, Math.max(512, Math.round(Math.max(nw, nh) / 2) * 2));
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = side;
+  const c = canvas.getContext('2d', { willReadFrequently: true });
+  const scale = Math.min(side / nw, side / nh);
+  const dw = Math.round(nw * scale), dh = Math.round(nh * scale);
+  c.drawImage(img, Math.round((side - dw) / 2), Math.round((side - dh) / 2), dw, dh);
+
+  const rgba = c.getImageData(0, 0, side, side), d = rgba.data;
+  const total = side * side;
+
+  let transparentBorder = 0, borderCount = 0;
+  for (let i = 0; i < side; i++) {
+   for (const p of [i, (side - 1) * side + i, i * side, i * side + side - 1]) {
+    borderCount++;
+    if (d[p * 4 + 3] < 40) transparentBorder++;
+   }
+  }
+  if (transparentBorder > borderCount * 0.78) {
+   return { sheet: canvas.toDataURL('image/png'), matted: false };
+  }
+
+  const samples = [];
+  const inset = Math.max(2, Math.floor(side * 0.012));
+  const probes = [
+   [inset, inset], [side - 1 - inset, inset], [inset, side - 1 - inset], [side - 1 - inset, side - 1 - inset],
+   [side >> 1, inset], [side >> 1, side - 1 - inset], [inset, side >> 1], [side - 1 - inset, side >> 1],
+   [side >> 1, side >> 1]
+  ];
+  for (const [px, py] of probes) {
+   const idx = (py * side + px) * 4;
+   if (d[idx + 3] > 200) samples.push([d[idx], d[idx + 1], d[idx + 2]]);
+  }
+  if (!samples.length) return { sheet: canvas.toDataURL('image/png'), matted: false };
+  samples.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+  const bg = samples[Math.floor(samples.length / 2)];
+  const bgLum = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2];
+
+  const visited = new Uint8Array(total);
+  const bgMask = new Uint8Array(total);
+  const q = new Int32Array(total);
+  let head = 0, tail = 0;
+  const tol = bgLum > 220 ? 44 : 36;
+  const softTol = tol + 28;
+
+  function colorDist(idx) {
+   const r = d[idx] - bg[0], g = d[idx + 1] - bg[1], b = d[idx + 2] - bg[2];
+   return Math.sqrt(r * r * 0.30 + g * g * 0.59 + b * b * 0.11);
+  }
+  function pushIfBg(pos) {
+   if (visited[pos]) return;
+   const idx = pos * 4;
+   if (d[idx + 3] < 40 || colorDist(idx) <= tol) {
+    visited[pos] = 1;
+    bgMask[pos] = 1;
+    q[tail++] = pos;
+   }
+  }
+  const mid = side >> 1;
+  for (let i = 0; i < side; i++) {
+   pushIfBg(i);
+   pushIfBg((side - 1) * side + i);
+   pushIfBg(i * side);
+   pushIfBg(i * side + side - 1);
+   pushIfBg(mid * side + i);
+   pushIfBg(i * side + mid);
+  }
+  while (head < tail) {
+   const p = q[head++], x = p % side, y = (p / side) | 0;
+   if (x > 0) pushIfBg(p - 1);
+   if (x < side - 1) pushIfBg(p + 1);
+   if (y > 0) pushIfBg(p - side);
+   if (y < side - 1) pushIfBg(p + side);
+  }
+
+  for (let p = 0; p < total; p++) {
+   if (bgMask[p]) { d[p * 4 + 3] = 0; continue; }
+   const x = p % side, y = (p / side) | 0;
+   const adj = (x > 0 && bgMask[p - 1]) || (x < side - 1 && bgMask[p + 1]) ||
+               (y > 0 && bgMask[p - side]) || (y < side - 1 && bgMask[p + side]);
+   if (adj) {
+    const dist = colorDist(p * 4);
+    if (dist < softTol) {
+     const k = clamp((dist - tol * 0.65) / (softTol - tol * 0.65), 0, 1);
+     d[p * 4 + 3] = Math.round(d[p * 4 + 3] * k);
+    }
+   }
+  }
+  c.putImageData(rgba, 0, 0);
+  return { sheet: canvas.toDataURL('image/png'), matted: true };
+ }
+
+ function decodeFromImage(img, n) {
+  const side = n / 2, cut = document.createElement('canvas'); cut.width = side; cut.height = side;
+  const c = cut.getContext('2d', { willReadFrequently: true }), pieces = [];
+  for (let i = 0; i < 4; i++) {
+   c.clearRect(0, 0, side, side); c.drawImage(img, -(i % 2) * side, -(i >> 1) * side);
+   const rgba = c.getImageData(0, 0, side, side), d = rgba.data, count = side * side;
+   const mask = new Uint8Array(count), q = new Uint32Array(count);
+   let filled = 0, edge = 0;
+   for (let a = 0; a < count; a++) {
+    if (d[a * 4 + 3] < 86) continue;
+    mask[a] = 1; filled++;
+    if (a < side || a >= count - side || a % side === 0 || a % side === side - 1) edge++;
+   }
+   if (filled > count * 0.92 || edge > side * 0.8) fail('图片缺少透明留白。请用四格透明图或干净纯白底四格图，不要画分隔线。');
+   let main = null;
+   for (let j = 0; j < count; j++) {
+    if (!mask[j]) continue;
+    q[0] = j; mask[j] = 0;
+    let t = 1, left = side, top = side, right = 0, bot = 0;
+    for (let k = 0; k < t; k++) {
+     const a = q[k], x = a % side, y = (a / side) | 0;
+     if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bot) bot = y;
+     if (x > 0 && mask[a - 1]) { mask[a - 1] = 0; q[t++] = a - 1; }
+     if (x < side - 1 && mask[a + 1]) { mask[a + 1] = 0; q[t++] = a + 1; }
+     if (y > 0 && mask[a - side]) { mask[a - side] = 0; q[t++] = a - side; }
+     if (y < side - 1 && mask[a + side]) { mask[a + side] = 0; q[t++] = a + side; }
+    }
+    if (!main || t > main.t) main = { left, top, right, bot, t };
+   }
+   if (!main || main.t < 0.032 * count || main.t < filled * 0.84) fail(bad + ' 请检查每个格子是否只有一个完整部件。');
+   const { left, top, right, bot } = main, w = right - left + 1, h = bot - top + 1;
+   const [min, max] = [[0.67, 1.85], [0.6, 1.74], [0.23, 1.65], [0.4, 1.68]][i];
+   if (w / h < min || w / h > max || Math.min(w, h) < side * 0.16 || edge > side * 0.08) fail(bad + ' 请检查边缘是否有裁切。');
+   const layer = document.createElement('canvas'); layer.width = w; layer.height = h;
+   layer.getContext('2d').drawImage(cut, left, top, w, h, 0, 0, w, h);
+   layer.cropBox = { sx: (i % 2) * side + left, sy: (i >> 1) * side + top, w, h };
+   if (i === 1) {
+    let weight = 0, xsum = 0, red = 0, redY = 0;
+    for (let y = 0; y < h * 0.245; y++) {
+     for (let x = 0; x < w; x++) {
+      const a = ((y + top) * side + x + left) * 4;
+      if (d[a + 3] < 130) continue;
+      if (y > h * 0.06 && y < h * 0.15) { xsum += x; weight++; }
+      if (d[a] > 130 && d[a + 1] < d[a] * 0.56 && x > w * 0.25 && x < w * 0.75) { red++; redY += y; }
+     }
+    }
+    layer.neckOffset = weight ? clamp(xsum / weight / w - 0.5, -0.11, 0.11) : 0.055;
+    layer.neckY = red > w * h * 0.006 ? clamp(redY / red / h * 221 - 4, 17, 42) : 35;
+   }
+   pieces.push(layer);
+  }
+  return pieces;
+ }
+
+ async function decode(src) {
+  const isData = typeof src === 'string' && src.startsWith('data:');
+  const expected = isData ? checkPng(src) : 0;
+  const img = new Image(); img.src = src;
+  try { await img.decode(); } catch { fail('图片解码失败，请检查文件是否完整。'); }
+  const n = img.naturalWidth;
+  if (n !== img.naturalHeight || n < 512 || n > 2048 || n % 2) fail(bad);
+  if (expected && n !== expected) fail(bad);
+  return decodeFromImage(img, n);
+ }
+
+ // Fast semantic watercolor recoloring engine for the v5 hand-drawn base sheet.
+ // Preserves sepia crayon outlines, catchlights, inner ears, and golden cat-head charm while
+ // transforming coat/stripes/muzzle/eyes/collar & tabby/solid/tuxedo/calico patterns in <6ms.
+ async function createRecolorer(baseSrc, furMaskSrc, accentMaskSrc, calicoMaskSrc) {
+  async function loadImg(src) {
+   const im = new Image(); im.src = src; await im.decode(); return im;
+  }
+  const [baseImg, furImg, accImg, calImg] = await Promise.all([
+   loadImg(baseSrc), loadImg(furMaskSrc), loadImg(accentMaskSrc), loadImg(calicoMaskSrc)
+  ]);
+  const W = baseImg.naturalWidth, H = baseImg.naturalHeight;
+  const readPixels = (im) => {
+   const c = document.createElement('canvas'); c.width = W; c.height = H;
+   const x = c.getContext('2d', { willReadFrequently: true });
+   x.drawImage(im, 0, 0, W, H);
+   return x.getImageData(0, 0, W, H).data;
+  };
+  const baseData = readPixels(baseImg);
+  const furData = readPixels(furImg);
+  const accData = readPixels(accImg);
+  const calData = readPixels(calImg);
+
+  // Precompute sparse list of opaque pixel indices for ultra-fast <6ms real-time updates
+  const opaqueIndices = [];
+  for (let i = 0; i < W * H; i++) {
+   if (baseData[i * 4 + 3] > 6) opaqueIndices.push(i);
+  }
+  const activeIdx = new Int32Array(opaqueIndices);
+
+  // Pre-decode canonical crop boxes & neck metrics once from baseImg (so collar color change never shifts neckY!)
+  const basePieces = decodeFromImage(baseImg, W);
+  const boxes = basePieces.map(p => ({ ...p.cropBox, neckOffset: p.neckOffset, neckY: p.neckY }));
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = W; outCanvas.height = H;
+  const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+  const outImgData = outCtx.createImageData(W, H);
+  const outBuf = outImgData.data;
+
+  // Persistent slice canvases reused on every color tweak (zero GC churn!)
+  const slicePieces = boxes.map(b => {
+   const c = document.createElement('canvas'); c.width = b.w; c.height = b.h;
+   c.neckOffset = b.neckOffset; c.neckY = b.neckY;
+   return c;
+  });
+
+  function parseHex(hex) {
+   const s = String(hex || '#888888').replace('#', '');
+   return [parseInt(s.slice(0, 2), 16) || 0, parseInt(s.slice(2, 4), 16) || 0, parseInt(s.slice(4, 6), 16) || 0];
+  }
+
+  function renderCustom(cfg, isDefault) {
+   if (isDefault) {
+    outCtx.clearRect(0, 0, W, H);
+    outCtx.drawImage(baseImg, 0, 0);
+   } else {
+    const [cr, cg, cb] = parseHex(cfg.coat);
+    const [sr, sg, sb] = parseHex(cfg.stripe);
+    const [mr, mg, mb] = parseHex(cfg.muzzle);
+    const [er, eg, eb] = parseHex(cfg.eyes);
+    const [kr, kg, kb] = parseHex(cfg.collar);
+    const pat = cfg.pattern || 'tabby';
+    const inv255 = 1 / 255;
+
+    for (let n = 0; n < activeIdx.length; n++) {
+     const p = activeIdx[n];
+     const o = p << 2;
+     let r = baseData[o], g = baseData[o + 1], b = baseData[o + 2];
+     const a = baseData[o + 3];
+     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+     const fw = furData[o] * inv255;
+     const sw = furData[o + 1] * inv255;
+     const mw = furData[o + 2] * inv255;
+     const iw = accData[o] * inv255;
+     const cw = accData[o + 1] * inv255;
+
+     if (fw > 0.004) {
+      let fr, fg, fb;
+      if (pat === 'tabby') {
+       const mk = mw * 0.82, imk = 1 - mk;
+       const br = cr * imk + mr * mk, bg = cg * imk + mg * mk, bb = cb * imk + mb * mk;
+       const sk = sw * 0.88, isk = 1 - sk;
+       fr = br * isk + sr * sk; fg = bg * isk + sg * sk; fb = bb * isk + sb * sk;
+      } else if (pat === 'solid') {
+       const mk = mw * 0.22, imk = 1 - mk;
+       fr = cr * imk + mr * mk; fg = cg * imk + mg * mk; fb = cb * imk + mb * mk;
+      } else if (pat === 'tuxedo') {
+       const tw = accData[o + 2] * inv255, itw = 1 - tw;
+       const sk = sw * 0.10, isk = 1 - sk;
+       const dr = cr * isk + sr * sk, dg = cg * isk + sg * sk, db = cb * isk + sb * sk;
+       fr = dr * itw + mr * tw; fg = dg * itw + mg * tw; fb = db * itw + mb * tw;
+      } else {
+       // calico: creamy muzzle base + warm (coat) + dark (stripe) painterly watercolor patches
+       const cd = calData[o] * inv255;
+       const cm = calData[o + 1] * inv255;
+       const icm = 1 - cm, icd = 1 - cd;
+       fr = (mr * icm + cr * cm) * icd + sr * cd;
+       fg = (mg * icm + cg * cm) * icd + sg * cd;
+       fb = (mb * icm + cb * cm) * icd + sb * cd;
+      }
+      // Authentic watercolor brush grain & warm plush volume shading
+      const tex = (calData[o + 2] - 128) / 128;
+      fr = clamp(fr + tex * (0.24 * fr + 22), 10, 253);
+      fg = clamp(fg + tex * (0.24 * fg + 22), 10, 253);
+      fb = clamp(fb + tex * (0.24 * fb + 22), 10, 253);
+      const ifw = 1 - fw;
+      r = r * ifw + fr * fw;
+      g = g * ifw + fg * fw;
+      b = b * ifw + fb * fw;
+     }
+
+     if (iw > 0.004) {
+      const il = clamp(lum / 172, 0.45, 1.32);
+      const iiw = 1 - iw;
+      r = r * iiw + clamp(er * il, 10, 255) * iw;
+      g = g * iiw + clamp(eg * il, 10, 255) * iw;
+      b = b * iiw + clamp(eb * il, 10, 255) * iw;
+     }
+
+     if (cw > 0.004) {
+      const cl = clamp(lum / 96, 0.42, 1.38);
+      const icw = 1 - cw;
+      r = r * icw + clamp(kr * cl, 10, 255) * cw;
+      g = g * icw + clamp(kg * cl, 10, 255) * cw;
+      b = b * icw + clamp(kb * cl, 10, 255) * cw;
+     }
+
+     outBuf[o] = r; outBuf[o + 1] = g; outBuf[o + 2] = b; outBuf[o + 3] = a;
+    }
+    outCtx.putImageData(outImgData, 0, 0);
+   }
+
+   for (let i = 0; i < 4; i++) {
+    const b = boxes[i];
+    const sc = slicePieces[i].getContext('2d');
+    sc.clearRect(0, 0, b.w, b.h);
+    sc.drawImage(outCanvas, b.sx, b.sy, b.w, b.h, 0, 0, b.w, b.h);
+   }
+   return slicePieces;
+  }
+
+  return {
+   renderCustom,
+   toDataURL() { return outCanvas.toDataURL('image/png'); }
+  };
+ }
+
+ const actions = { sit: 0, pet: 1.9, wave: 2.45, tilt: 2.3, stretch: 2.6, jump: 1.48, nap: Infinity };
+ const rad = Math.PI / 180;
+ const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+ const mix = (a, b, x) => a + (b - a) * x;
+ const ease = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+
+ function drawHeart(ctx, x, y, size, alpha) {
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha, 0, 1);
+  ctx.translate(x, y);
+  ctx.scale(size / 16, size / 16);
+  ctx.beginPath();
+  ctx.moveTo(0, 4);
+  ctx.bezierCurveTo(-10, -4, -12, -14, -4, -14);
+  ctx.bezierCurveTo(0, -14, 0, -9, 0, -9);
+  ctx.bezierCurveTo(0, -9, 0, -14, 4, -14);
+  ctx.bezierCurveTo(12, -14, 10, -4, 0, 4);
+  ctx.closePath();
+  ctx.fillStyle = '#ee7b6e';
+  ctx.strokeStyle = '#5a2c1c';
+  ctx.lineWidth = 1.6;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+ }
+
+ function drawZzz(ctx, x, y, t, strength) {
+  if (strength < 0.05) return;
+  ctx.save();
+  ctx.font = '700 28px "Times New Roman", serif';
+  ctx.fillStyle = '#472512';
+  ctx.strokeStyle = '#fffbf2';
+  ctx.lineWidth = 5.5;
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 3; i++) {
+   const phase = (t * 0.42 + i * 0.33) % 1;
+   const a = Math.sin(phase * Math.PI) * strength * 0.96;
+   const zx = x + Math.sin(phase * 4 + i) * 7 + phase * 22;
+   const zy = y - phase * 52;
+   const sc = 0.72 + phase * 0.56;
+   ctx.save();
+   ctx.globalAlpha = clamp(a, 0, 1);
+   ctx.translate(zx, zy);
+   ctx.scale(sc, sc);
+   const ch = i === 2 ? 'Z' : 'z';
+   ctx.strokeText(ch, 0, 0);
+   ctx.fillText(ch, 0, 0);
+   ctx.restore();
+  }
+  ctx.restore();
+ }
+
+ function render(ctx, pieces, t, act, elapsed, pointer, last, scale = 1, filterOpt = null) {
+  const [head, body, tail, arm] = pieces;
+  const isNap = act === 'nap';
+  const napK = isNap ? smooth(elapsed / 0.55) : 0;
+  const speed = isNap ? 0.58 : 1;
+  const wiggle = Math.sin(2.48 * t * speed);
+  const breathe = Math.sin(2.34 * t * speed - 0.45);
+  let bow = 0, armAngle = 0, tilt = 0, tailSwing = 0, reach = 0, up = 0, dx = 0, lean = 0;
+  if (act === 'wave') {
+   const a = ease(elapsed, 0, 0.44, 1.92, 2.44);
+   armAngle = a * (26 + 25 * Math.sin((elapsed - 0.44) * Math.PI * 4)); reach = a * 22;
+   tilt = a * (6 + 3 * Math.cos(elapsed * 6)); tailSwing = 7 * a * Math.sin(elapsed * 5);
+  } else if (act === 'pet') {
+   const a = ease(elapsed, 0, 0.39, 1.32, 1.9);
+   tilt = a * (4 - 10 * Math.sin(6 * elapsed)); bow = 9 * a; dx = 7 * a * Math.sin(6 * elapsed); reach = 5 * a;
+  } else if (act === 'tilt') {
+   const a = ease(elapsed, 0, 0.6, 1.54, 2.28);
+   tilt = a * 19 - 10 * ease(elapsed, 1.32, 1.6, 1.73, 2.21); tailSwing = -7 * a; dx = a * 7;
+  } else if (act === 'jump') {
+   const a = clamp((elapsed - 0.31) / 0.66, 0, 1);
+   up = 4 * a * (1 - a) * 55;
+   bow = 16 * ease(elapsed, 0, 0.22, 0.24, 0.38) + 12 * ease(elapsed, 0.90, 1, 1.06, 1.4);
+   reach = up * 0.28; tilt = up * 0.12; armAngle = up * 0.36; tailSwing = -up * 0.08; lean = up * 0.032;
+  } else if (act === 'stretch') {
+   const a = ease(elapsed, 0, 0.79, 1.68, 2.58);
+   lean = a * 4; bow = a * 22; tilt = 8 * a; armAngle = -48 * a; reach = -32 * a; tailSwing = 7 * a;
+  } else if (isNap) {
+   bow = napK * (13 + 2.6 * breathe);
+   tilt = napK * (11.5 + 1.3 * Math.sin(t * 1.1));
+   armAngle = -napK * 5;
+   reach = -napK * 4;
+   tailSwing = -napK * (9 - 1.5 * wiggle);
+   lean = napK * 2.2;
+  }
+  const current = [bow, armAngle, tilt, tailSwing, reach, up, dx, lean];
+  const tween = smooth(elapsed / 0.24);
+  if (last) [bow, armAngle, tilt, tailSwing, reach, up, dx, lean] = current.map((v, i) => mix(last[i], v, tween));
+  const state = [bow, armAngle, tilt, tailSwing, reach, up, dx, lean];
+
+  const W = ctx.canvas.width;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, W);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.filter = cssFilter(filterOpt);
+  ctx.setTransform(W / 514, 0, 0, W / 514, 0, 0);
+  ctx.translate(257, 500);
+  ctx.scale(scale, scale);
+  ctx.translate(-175, -402 - up);
+
+  function at(x, y, angle, fn) { ctx.save(); ctx.translate(x, y); ctx.rotate(angle * rad); ctx.translate(-x, -y); fn(); ctx.restore(); }
+  function part(pic, x, y, w, h) { ctx.drawImage(pic, x, y, w, h); }
+
+  const breath = (isNap ? 3.2 : 2) * breathe;
+  const headH = clamp(255 * head.height / head.width, 205, 241);
+  const bodyW = clamp(225 * body.width / body.height, 212, 249);
+  const pScale = isNap ? 0 : 1;
+
+  at(191, 398, lean, () => {
+   const leftFacing = body.neckOffset < -0.045;
+   ctx.save();
+   if (leftFacing) { ctx.translate(350, 0); ctx.scale(-1, 1); }
+   at(117, 351, (isNap ? 1.4 : 3.7) * wiggle + tailSwing, () => part(tail, 4, 206, 126, 169));
+   ctx.restore();
+
+   part(body, (leftFacing ? 161 : 198) - bodyW / 2, 181 + bow * 0.33 + breath, bodyW, 221 - bow * 0.33 - breath);
+
+   const nx = (leftFacing ? 159 : 201) + body.neckOffset * 221 + dx + pointer.x * 3 * pScale;
+   const ny = 181 + body.neckY + bow + breath + pointer.y * 2 * pScale;
+   at(nx, ny, tilt + (isNap ? 0.6 : 1.45) * Math.sin(t * 1.9 * speed) + pointer.x * 3.4 * pScale, () => {
+    part(head, nx - 126, ny - headH, 255, headH);
+   });
+
+   ctx.save();
+   if (leftFacing) { ctx.translate(350, 0); ctx.scale(-1, 1); }
+   const sx = 288 + reach * 0.2, sy = 267 + bow * 0.46 - reach * 0.59 + breath;
+   at(sx, sy, armAngle + wiggle * (isNap ? 0.6 : 1.7), () => part(arm, sx - 31, sy - 72 - reach * 0.22, 81, 89));
+   ctx.restore();
+  });
+
+  ctx.filter = 'none';
+  if (act === 'pet' && elapsed < 1.85) {
+   const h1 = ease(elapsed, 0.12, 0.42, 1.25, 1.75);
+   const h2 = ease(elapsed, 0.36, 0.65, 1.42, 1.85);
+   if (h1 > 0.02) drawHeart(ctx, 336 + Math.sin(elapsed * 4) * 6, 78 - elapsed * 24, 21, h1);
+   if (h2 > 0.02) drawHeart(ctx, 366 - Math.cos(elapsed * 4) * 5, 112 - elapsed * 18, 14, h2 * 0.9);
+  }
+  if (isNap) drawZzz(ctx, 332, 74, t, napK);
+
+  return state;
+ }
+
+ function create(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) fail('当前浏览器无法显示宠物肖像。');
+  canvas.width = canvas.height = 820;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let textures = null, frame = 0, time = 0, then = 0, action = 'sit', start = 0, state = null, from = null, revision = 0, active = true;
+  let filterOpt = { style: 'original', amount: 85 };
+  const p = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+
+  const tick = now => {
+   if (!active || !textures || document.hidden) { frame = 0; then = 0; return; }
+   const playing = action === 'nap' || (time - start < actions[action] + 0.25);
+   if (now - then > (playing && action !== 'nap' ? 15 : 30) || !then) {
+    const step = then ? Math.min(0.055, (now - then) * 0.001) : 0;
+    then = now; time += step;
+    p.x = mix(p.x, target.x, step * 8); p.y = mix(p.y, target.y, step * 8);
+    state = render(ctx, textures, reduce.matches ? 0 : time, action, time - start, p, from, 1, filterOpt);
+   }
+   if (reduce.matches && (!playing || action === 'nap')) { frame = 0; then = 0; return; }
+   frame = requestAnimationFrame(tick);
+  };
+  function wake() { if (active && !frame && textures) frame = requestAnimationFrame(tick); }
+  document.addEventListener('visibilitychange', wake);
+  reduce.addEventListener?.('change', wake);
+
+  function perform(key) {
+   if (!textures) return;
+   const mapped = key === 'play' ? 'jump' : key === 'lick' ? 'pet' : key === 'perch' ? 'sit' : key;
+   if (!Object.hasOwn(actions, mapped)) return;
+   from = state; start = time; action = mapped; then = 0; wake();
+  }
+  function setFilter(next) {
+   filterOpt = Object.assign({ style: 'original', amount: 85 }, next || {});
+   if (textures) {
+    state = render(ctx, textures, reduce.matches ? 0 : time, action, time - start, p, from, 1, filterOpt);
+   }
+  }
+  function setPieces(parts, keepAction = true) {
+   revision++;
+   textures = parts;
+   if (!keepAction) { action = 'sit'; start = time; from = null; }
+   state = render(ctx, textures, reduce.matches ? 0 : time, action, time - start, p, from, 1, filterOpt);
+   wake();
+   return true;
+  }
+  return {
+   async set(src, keepAction = false) {
+    const req = ++revision, parts = await decode(src);
+    if (req !== revision) return false;
+    textures = parts;
+    if (!keepAction) { action = 'sit'; start = time; from = null; }
+    state = render(ctx, textures, reduce.matches ? 0 : time, action, time - start, p, from, 1, filterOpt);
+    wake();
+    return true;
+   },
+   setPieces,
+   perform,
+   setFilter,
+   currentAction() { return action; },
+   point(x, y) { target.x = clamp(x, -1, 1); target.y = clamp(y, -1, 1); },
+   pause(value) { active = !value; if (!active) { cancelAnimationFrame(frame); then = frame = 0; } else wake(); },
+   still(size = 1024, poseOverride = null) {
+    if (!textures) return null;
+    const result = document.createElement('canvas'); result.width = result.height = size;
+    const act = poseOverride || action;
+    const el = act === 'sit' ? 1 : act === 'nap' ? 1.2 : act === 'wave' ? 0.92 : act === 'tilt' ? 1.05 : act === 'stretch' ? 1.2 : act === 'jump' ? 0.64 : 0.72;
+    render(result.getContext('2d'), textures, act === 'nap' ? 1.1 : 0.25, act, el, { x: 0, y: 0 }, null, 1, filterOpt);
+    return result;
+   }
+  };
+ }
+
+ window.MiRig = { create, decode, normalizeSheet, createRecolorer, render, cssFilter, STYLE_FILTERS };
+})();
+</script>
+<script>
+const ART = {"photo":"./assets/real.webp","other":"./assets/other.webp","sheet":"./assets/rig.png","trial":"./assets/trial.png","black":"./assets/black.png","maskFur":"./assets/mask_fur.webp","maskAccent":"./assets/mask_accent.webp","maskCalico":"./assets/mask_calico.webp","prompt":"请帮我为这只真实的宠物绘制一张用于动态卡通肖像画的「2×2 四格拆分部件图」（正方形，透明背景或纯白背景，不要画任何分隔线和文字）。\n\n【参考图说明】\n- 前面的照片是我的真实宠物（第一张为正脸主参考，其余照片补充侧身、毛色与尾巴细节）。\n- 最后一张图是画风和四格排版参考模板：请严格保留模板的手绘质感、视角、留白比例和四格布局，把模板里的宠物完全替换成我照片里的这只宠物。\n\n【还原真实宠物的特征】\n- 仔细保留真实宠物的脸型、耳型、额头花纹、眼周斑块、瞳孔与虹膜颜色、鼻头颜色、嘴套/下巴/胸毛配色、腿部花纹或白袜高度、尾巴条纹与尾尖颜色，并保持左右不对称特征与照片一致。\n- 四个部件使用完全统一的毛色与笔触。\n- 如果照片里宠物戴了项圈（或下方有说明），请在右上角身体部件绘制项圈，并搭配一枚小巧可爱的空白金色猫猫头形状铭牌（不要写字）；如果没戴项圈则不要画项圈。\n\n【统一画风】\n- 与最后一张参考模板完全一致：治愈可爱的手绘绘本风卡通肖像，微歪的大圆头、亮晶晶的大黑瞳配彩色虹膜边与白色高光、暖深棕色不规则蜡笔描边、清透水彩与彩铅叠色质感，扁平手绘剪纸感，不要写实照片风、不要 3D 渲染、不要硬矢量图标感。\n\n【严格四格排版（无分隔线、无阴影、无文字、无道具）】\n- 左上格：仅完整宠物头（含双耳，不画脖子、项圈和超出外框的长胡须），微仰微歪看向镜头。\n- 右上格：仅坐姿身体（从圆润短脖子往下，含两只后爪和一只落地前爪，共三只脚；若有项圈和金色猫猫头铭牌画在这里；不要画头、不要画抬起的前爪、不要画尾巴）。\n- 左下格：仅完整尾巴，呈 J 字形向左上方弯起，尾根向右下方延伸，保持真实毛色花纹。\n- 右下格：仅一只独立的弯曲抬起前爪（从外侧看，圆润小肉掌朝左上方、带两道脚趾线，肩部朝右下方）。\n\n---\n(English prompt for international free AI tools such as Gemini / ChatGPT)\nCreate a polished, square 2x2 hand-painted cartoon portrait sprite sheet for ONE person's real pet on a clean transparent (or pure solid white) background, with NO divider lines, NO text, NO drop shadows.\nThe FIRST photo is the primary identity reference; additional pet photos show other angles; the LAST image is the art style and exact 2x2 layout template. Replace the template pet completely with the photographed pet across all four quadrants.\nPreserve the real pet's exact face shape, ears, forehead markings, left-vs-right color split, iris color, nose color, muzzle/chest bib, leg markings/socks, and tail stripes/tip. Only include a collar if shown in the photos or requested below; when a collar is included, add a cute small blank golden cat-head-shaped charm tag (with tiny pointed ears, no text).\nArt direction: exactly like the last template — endearing storybook hand-drawn pet portrait, slightly tilted oversized round head, huge luminous dark pupils with colored iris rims and bright white catchlights, warm deep sepia irregular crayon outlines, softly textured watercolor and colored pencil shading.\nMandatory 2x2 grid (centered inside each quadrant, generous empty margin around every piece and along center midlines):\n- TOP LEFT: whole head only (both ears visible, no neck, no collar).\n- TOP RIGHT: sitting torso only (from short rounded neck down, both hind paws and one grounded front paw; include collar with charm here if applicable; no head, no raised paw, no tail).\n- BOTTOM LEFT: complete J-shaped curled tail only (tip up-left, base down-right).\n- BOTTOM RIGHT: single detached short bent raised front leg and rounded paw only (toes upper-left, shoulder lower-right).\n"};
+function portablePortraitHTML(spec, meadowSrc) {
+ const safe = JSON.stringify(spec)
+  .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+ function mount(pet) {
+  document.title = pet.name + ' · 宠物卡通肖像画';
+  document.querySelector('h1').textContent = pet.name;
+  const canvas = document.querySelector('canvas');
+  const cat = MiRig.create(canvas);
+  if (pet.filter) cat.setFilter(pet.filter);
+  cat.set(pet.sheet);
+  const btns = Array.from(document.querySelectorAll('button[data-motion]'));
+  function setActive(m) {
+   btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === m)));
+  }
+  setActive('sit');
+  for (const b of btns) {
+   b.onclick = () => {
+    const m = b.dataset.motion;
+    const next = m === 'nap' && cat.currentAction() === 'nap' ? 'sit' : m;
+    cat.perform(next);
+    setActive(next);
+   };
+  }
+  canvas.onpointermove = e => {
+   const r = e.target.getBoundingClientRect();
+   cat.point((e.clientX - r.x) * 2 / r.width - 1, (e.clientY - r.y) * 2 / r.height - 1);
+  };
+  canvas.onpointerleave = () => cat.point(0, 0);
+ }
+ const moves = [
+  ['sit', '坐好'], ['pet', '摸摸头'], ['wave', '招手'], ['tilt', '歪头'],
+  ['stretch', '伸懒腰'], ['jump', '跳一跳'], ['nap', '打盹']
+ ].map(([k, t]) => '<button type="button" data-motion="' + k + '">' + t + '</button>').join('');
+ return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">' +
+  '<title>宠物卡通肖像画</title>' +
+  '<style>*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 16px;color:#000;font:16px/1.5 "Times New Roman",SimSun,"Songti SC",serif;background-color:#e8f1e6;background-image:linear-gradient(0deg,#99bfa12a 50%,transparent 50%),linear-gradient(90deg,#99bfa12a 50%,transparent 50%);background-size:30px 30px}' +
+  'main{width:min(94vw,540px);background:#fffdf7;border:1px solid #a7b496;border-radius:26px;padding:22px 22px 24px;text-align:center;box-shadow:0 4px #eeeee2,0 5px #a7b496,0 16px 32px #4c644324}' +
+  '.frame{position:relative;border-radius:16px;overflow:hidden;border:1px solid #96745128;background:#fdf6eb url(' + meadowSrc + ') center/cover no-repeat;padding:12px 12px 6px}' +
+  '#pet{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}' +
+  'canvas{display:block;width:min(86%,370px);height:auto;margin:0 auto}' +
+  'h1{display:inline-block;margin:14px 0 4px;font-size:30px;padding:0 14px;background:linear-gradient(transparent 58%,#ffd997bb 58%,#ffd997bb 89%,transparent 89%);transform:rotate(-1.5deg);overflow-wrap:anywhere}' +
+  '.sub{margin:4px 0 14px;font-size:14px;color:#5e5347}' +
+  'nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}' +
+  'nav button{font:inherit;font-size:15px;color:#000;background:#fffef8;border:1px solid #d5d6c6;border-radius:11px;min-height:38px;padding:6px 13px;cursor:pointer;transition:background .15s,border-color .15s}' +
+  'nav button:hover{background:#edf7ee}nav button[aria-pressed="true"]{background:#ddf3e6;border-color:#478367;font-weight:700}</style>' +
+  '</head><body><main><div class="frame"><button id="pet" type="button" data-motion="pet" aria-label="摸摸头"><canvas></canvas></button></div>' +
+  '<h1></h1><p class="sub">轻点宠物摸摸头 · Pawtrait 宠物卡通肖像画</p><nav>' + moves + '</nav></main>' +
+  '<script>' + document.getElementById('engine').textContent + '\n;(' + mount.toString() + ')(' + safe + ')</' + 'script></body></html>';
+}
+
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const all = sel => Array.from(document.querySelectorAll(sel));
+  const labels = { coat: '毛色', stripe: '深纹', muzzle: '下巴', eyes: '眼睛', collar: '项圈' };
+  const fields = Object.keys(labels);
+  const patterns = all('[data-pattern]').map(b => b.dataset.pattern);
+  const styles = all('[data-style]').map(b => b.dataset.style);
+  const original = $('original'), examplePhoto = ART.photo;
+
+  const urlDataCache = new Map();
+  async function toDataURL(src) {
+    if (!src || src.startsWith('data:')) return src;
+    if (urlDataCache.has(src)) return urlDataCache.get(src);
+    const resp = await fetch(src);
+    if (!resp.ok) throw new Error('资源加载失败');
+    const blob = await resp.blob();
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('读取失败'));
+      fr.readAsDataURL(blob);
+    });
+    urlDataCache.set(src, dataUrl);
+    return dataUrl;
+  }
+
+  const nativeBridge = window.webkit?.messageHandlers?.pawtrait || null;
+
+  const initial = {
+    name: '青蛙',
+    pattern: 'tabby',
+    coat: '#c6ad90',
+    stripe: '#624b3a',
+    muzzle: '#f3e5cb',
+    eyes: '#f0ab2c',
+    collar: '#d22e25',
+    style: 'original',
+    amount: 85,
+    sourceKind: 'base', // 'base' (live recolorable v5 rig) | 'trial' | 'black' | 'customSheet'
+    customSheet: null
+  };
+  const exampleBox = { x: 0.544, y: 0.38, w: 0.258, h: 0.159 };
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  let state = { ...initial };
+  let baseline = { ...initial };
+  let currentBox = { ...exampleBox };
+  let currentPhoto = examplePhoto;
+  let importedProfile = false;
+  let recolorer = null;
+  let poseTimer = 0, toastTimer = 0, playActive = false;
+
+  const pressed = (el, on) => el.setAttribute('aria-pressed', String(on));
+  const validName = value => Array.from(String(value || '').replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, '').trim()).slice(0, 24).join('') || '咪咪';
+
+  const player = MiRig.create($('cat'));
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function setMotion() { player.pause(document.hidden || (still.matches && !playActive)); }
+  document.addEventListener('visibilitychange', setMotion);
+  still.addEventListener?.('change', setMotion);
+
+  function tell(text) {
+    clearTimeout(toastTimer);
+    const toast = $('toast');
+    const host = document.querySelector('dialog[open]') || document.body;
+    host.appendChild(toast);
+    toast.textContent = text;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+  }
+
+  function isDefaultRigColors(s) {
+    return s.sourceKind === 'base' &&
+      s.pattern === initial.pattern &&
+      s.coat.toLowerCase() === initial.coat &&
+      s.stripe.toLowerCase() === initial.stripe &&
+      s.muzzle.toLowerCase() === initial.muzzle &&
+      s.eyes.toLowerCase() === initial.eyes &&
+      s.collar.toLowerCase() === initial.collar;
+  }
+
+  function activePose(action) {
+    all('[data-pose]').forEach(b => pressed(b, b.dataset.pose === action));
+  }
+
+  function doPose(action) {
+    clearTimeout(poseTimer);
+    const target = action === 'nap' && player.currentAction() === 'nap' ? 'sit' : action;
+    playActive = true;
+    setMotion();
+    activePose(target);
+    player.perform(target);
+    const keep = ['nap', 'sit'].includes(target);
+    poseTimer = setTimeout(() => {
+      if (!keep) activePose('sit');
+      playActive = false;
+      setMotion();
+    }, keep ? 900 : 2700);
+  }
+
+  function drawPatternIcon(kind) {
+    const { coat: c, stripe: s, muzzle: m, eyes: e } = state;
+    const tabby = '<path stroke="' + s + '" stroke-width="3.6" fill="none" d="M25 11l2 7 5-6 4 6 3-7M6 29l8 3M7 36l6 1M58 29l-8 3M57 36l-6 1"/>';
+    const bib = '<path d="M32 14Q29 26 17 31Q13 44 32 47Q51 45 47 31Q35 27 32 14" fill="' + m + '"/>';
+    const calico = '<path fill="' + s + '" d="M7 24Q14 10 25 13Q26 27 16 32Q9 35 7 24"/><path fill="' + c + '" d="M39 12Q55 14 57 25Q53 32 43 26Q37 21 39 12"/>';
+    const baseFill = kind === 'calico' ? m : c;
+    const mark = kind === 'tabby' ? tabby : kind === 'solid' ? '' : kind === 'calico' ? calico : bib;
+    return '<svg viewBox="0 0 64 50" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M6 23Q3 9 9 2Q13 1 23 11Q32 8 41 11Q48 3 55 2Q60 7 58 23Q66 46 32 48Q-1 46 6 23" stroke="#412e24" stroke-width="2.4" fill="' + baseFill + '"/>' +
+      '<path d="M9 18Q8 12 10 7L18 13M55 18Q56 12 54 7L46 13" fill="#ffb29e"/>' + mark +
+      '<g fill="#271b15" stroke="' + e + '" stroke-width="1.5"><ellipse cx="21" cy="27" rx="6.4" ry="7"/><ellipse cx="43" cy="27" rx="6.4" ry="7"/></g>' +
+      '<g fill="white"><circle cx="19" cy="24" r="2.2"/><circle cx="41" cy="24" r="2.2"/></g>' +
+      '<path d="M30 33h4l-2 2zM32 35q-3 4-5 1M32 35q3 4 5 1" fill="none" stroke="#231712" stroke-width="1.65"/></svg>';
+  }
+
+  function refreshName() {
+    const nm = validName(state.name);
+    $('pet-name').textContent = nm;
+    $('touch').setAttribute('aria-label', '摸摸' + nm);
+  }
+
+  function refreshSampleButtons() {
+    all('#sample-bar button').forEach(b => pressed(b, b.dataset.sample === state.sourceKind));
+    $('ai-mode-hint').hidden = state.sourceKind === 'base';
+  }
+
+  function showPhoto() {
+    original.src = currentPhoto;
+    original.classList.toggle('user', currentPhoto !== examplePhoto && currentPhoto !== ART.other);
+    original.alt = currentPhoto === examplePhoto ? '青蛙的示例照片' : currentPhoto === ART.other ? '小黑猫的示例照片' : '当前选择的宠物照片';
+    if (state.sourceKind === 'customSheet') {
+      $('photo-note').textContent = '已载入自定义 AI 四格原画，可继续调整画风并导出。';
+    } else if (importedProfile) {
+      $('photo-note').textContent = '档案不含原始照片，可拖入宠物照片重新取色。';
+    } else {
+      $('photo-note').textContent = '可以直接拖入照片，支持 JPG、PNG、WebP';
+    }
+  }
+
+  async function syncCatVisual(keepAction = true) {
+    player.setFilter({ style: state.style, amount: state.amount });
+    if (state.sourceKind === 'base') {
+      if (recolorer) {
+        const pieces = recolorer.renderCustom(state, isDefaultRigColors(state));
+        player.setPieces(pieces, keepAction);
+      } else {
+        await player.set(ART.sheet, keepAction);
+      }
+    } else if (state.sourceKind === 'trial') {
+      await player.set(ART.trial, keepAction);
+    } else if (state.sourceKind === 'black') {
+      await player.set(ART.black, keepAction);
+    } else if (state.sourceKind === 'customSheet' && state.customSheet) {
+      await player.set(state.customSheet, keepAction);
+    }
+  }
+
+  async function getCurrentSheetDataURL() {
+    if (state.sourceKind === 'trial') return toDataURL(ART.trial);
+    if (state.sourceKind === 'black') return toDataURL(ART.black);
+    if (state.sourceKind === 'customSheet' && state.customSheet) return state.customSheet;
+    if (isDefaultRigColors(state) || !recolorer) return toDataURL(ART.sheet);
+    recolorer.renderCustom(state, false);
+    return recolorer.toDataURL();
+  }
+
+  function refreshUI() {
+    $('name').value = state.name;
+    refreshName();
+    $('amount').value = state.amount;
+    $('percent').textContent = state.amount + '%';
+    all('[data-style]').forEach(b => pressed(b, b.dataset.style === state.style));
+    for (const b of all('[data-pattern]')) {
+      pressed(b, state.sourceKind === 'base' && b.dataset.pattern === state.pattern);
+      b.querySelector('svg')?.remove();
+      b.insertAdjacentHTML('afterbegin', drawPatternIcon(b.dataset.pattern));
+    }
+    for (const k of fields) {
+      $('color-' + k).value = state[k];
+      $('color-' + k).title = '调整' + labels[k] + ' ' + state[k].toUpperCase();
+    }
+    refreshSampleButtons();
+    showPhoto();
+    syncCatVisual(true);
+  }
+
+  function replaceState(next, resetPose = true) {
+    baseline = { ...next };
+    state = { ...next };
+    refreshUI();
+    if (resetPose) doPose('sit');
+  }
+
+  function ensureBaseForEditing() {
+    if (state.sourceKind !== 'base') {
+      state.sourceKind = 'base';
+      state.customSheet = null;
+    }
+  }
+
+  // Build color pickers & sampler chips
+  for (const k of fields) {
+    const label = document.createElement('label');
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.id = 'color-' + k;
+    picker.oninput = () => {
+      ensureBaseForEditing();
+      state[k] = picker.value;
+      refreshUI();
+    };
+    label.append(picker, labels[k]);
+    $('palette').append(label);
+
+    const chip = document.createElement('button');
+    chip.id = 'pick-' + k;
+    chip.dataset.field = k;
+    const color = document.createElement('i');
+    color.className = 'chip';
+    chip.append(color, labels[k]);
+    chip.onclick = () => mode(k);
+    $('chips').append(chip);
+  }
+
+  $('name').oninput = () => { state.name = $('name').value; refreshName(); };
+  $('name').onchange = () => { state.name = validName(state.name); $('name').value = state.name; refreshName(); };
+  $('amount').oninput = () => { state.amount = Number($('amount').value); $('percent').textContent = state.amount + '%'; player.setFilter({ style: state.style, amount: state.amount }); };
+  for (const b of all('[data-style]')) {
+    b.onclick = () => { state.style = b.dataset.style; refreshUI(); };
+  }
+  for (const b of all('[data-pattern]')) {
+    b.onclick = () => { ensureBaseForEditing(); state.pattern = b.dataset.pattern; refreshUI(); };
+  }
+  for (const b of all('[data-pose]')) {
+    b.onclick = () => doPose(b.dataset.pose);
+  }
+  $('touch').onclick = () => doPose('pet');
+  $('cat').onpointermove = e => {
+    const r = e.target.getBoundingClientRect();
+    player.point((e.clientX - r.x) * 2 / r.width - 1, (e.clientY - r.y) * 2 / r.height - 1);
+  };
+  $('cat').onpointerleave = () => player.point(0, 0);
+
+  $('restore').onclick = () => {
+    replaceState(baseline);
+    tell('已还原到本次取色或打开档案时的样子。');
+  };
+
+  // Sample switcher (青蛙原画 / AI 青蛙 / AI 小黑猫)
+  for (const b of all('#sample-bar button')) {
+    b.onclick = () => {
+      const kind = b.dataset.sample;
+      importedProfile = false;
+      if (kind === 'base') {
+        currentPhoto = examplePhoto;
+        currentBox = { ...exampleBox };
+        replaceState({ ...initial });
+        tell('已切换到青蛙手绘原画（支持自由换花纹与取色）。');
+      } else if (kind === 'trial') {
+        currentPhoto = examplePhoto;
+        currentBox = { ...exampleBox };
+        replaceState({ ...initial, name: '青蛙', sourceKind: 'trial', customSheet: null });
+        tell('已切换到 AI 青蛙四格样例（含金色猫猫头铭牌）。');
+      } else if (kind === 'black') {
+        currentPhoto = ART.other;
+        currentBox = { x: 0.22, y: 0.51, w: 0.22, h: 0.24 };
+        replaceState({
+          ...initial, name: '小黑猫', pattern: 'solid',
+          coat: '#342e2a', stripe: '#1e1a18', muzzle: '#534942', eyes: '#8bb0c7', collar: '#d22e25',
+          sourceKind: 'black', customSheet: null
+        });
+        tell('已切换到 AI 小黑猫四格样例。');
+      }
+    };
+  }
+
+  // Close dialogs cleanly (button + backdrop click)
+  for (const b of all('button.close')) b.onclick = () => b.closest('dialog').close();
+  for (const dlg of all('dialog')) {
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  }
+
+  // ---- Local Photo Color Sampler (Face-Box Auto-Sample + Magnifier Eyedropper) ----
+  const sampler = $('sampler'), source = $('source'), canvas = $('source-canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const lens = $('lens'), zoom = lens.getContext('2d');
+  let draft, photo, box, tool, points, drag, request = 0, hasColor = true;
+  const toHex = colors => '#' + colors.map(n => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0')).join('');
+
+  function region(cx, cy, w, h) {
+    w = clamp(w, 0.025, 1); h = clamp(h, 0.025, 1);
+    return { x: clamp(cx, w / 2, 1 - w / 2), y: clamp(cy, h / 2, 1 - h / 2), w, h };
+  }
+  function centered(x, y, size) {
+    const side = Math.min(canvas.width, canvas.height) * size;
+    return region(x, y, side / canvas.width, side * 0.83 / canvas.height);
+  }
+  function mark() {
+    $('selection').hidden = tool !== 'face';
+    const { x, y, w, h } = box;
+    Object.assign($('selection').style, { left: (x - w / 2) * 100 + '%', top: (y - h / 2) * 100 + '%', width: w * 100 + '%', height: h * 100 + '%' });
+    $('size').value = Math.round(w * canvas.width / Math.min(canvas.width, canvas.height) * 100);
+    const pt = points[tool];
+    $('pin').hidden = !pt;
+    if (pt) Object.assign($('pin').style, { left: pt.x * 100 + '%', top: pt.y * 100 + '%', backgroundColor: draft[tool] });
+    for (const k of fields) {
+      const b = $('pick-' + k);
+      b.firstElementChild.style.backgroundColor = draft[k];
+      b.title = labels[k] + ' ' + draft[k].toUpperCase();
+      pressed(b, tool === k);
+    }
+    pressed($('auto'), tool === 'face');
+    $('apply').disabled = !hasColor;
+  }
+  function estimate() {
+    const { width: w, height: h } = canvas;
+    const cx = box.x * w, cy = box.y * h, rx = box.w * w * 0.5, ry = box.h * h * 0.5;
+    const x0 = Math.max(0, Math.floor(cx - rx)), y0 = Math.max(0, Math.floor(cy - ry));
+    const width = Math.min(w, Math.ceil(cx + rx)) - x0, height = Math.min(h, Math.ceil(cy + ry)) - y0;
+    const { data } = ctx.getImageData(x0, y0, width, height);
+    const step = Math.max(1, Math.floor(Math.sqrt(width * height / 8000))), samples = [];
+    for (let y = 0; y < height; y += step) {
+      for (let x = 0; x < width; x += step) {
+        const i = (y * width + x) * 4;
+        if (data[i + 3] < 180 || ((x0 + x + 0.5 - cx) / Math.max(rx, 0.6)) ** 2 + ((y0 + y + 0.5 - cy) / Math.max(ry, 0.6)) ** 2 > 1) continue;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        samples.push([r, g, b, 299 * r + 587 * g + 114 * b]);
+      }
+    }
+    hasColor = samples.length > 0;
+    if (hasColor) {
+      samples.sort((a, b) => a[3] - b[3]);
+      const tone = (lo, hi) => {
+        const slice = samples.slice(Math.floor(samples.length * lo), Math.ceil(samples.length * hi));
+        return toHex([0, 1, 2].map(i => slice.reduce((sum, v) => sum + v[i], 0) / slice.length));
+      };
+      draft.coat = tone(0.41, 0.69);
+      draft.stripe = tone(0.05, 0.20);
+      draft.muzzle = tone(0.82, 0.97);
+      delete points.coat; delete points.stripe; delete points.muzzle;
+      $('result').textContent = '已估算毛色、深纹和下巴。眼睛与项圈可以单独点取。';
+    } else {
+      $('result').textContent = '这里是透明背景，请重新框选有毛发的地方。';
+    }
+    mark();
+  }
+  function pickPoint(x, y) {
+    const w = canvas.width, h = canvas.height;
+    const px = clamp(Math.floor(x * w), 0, w - 1), py = clamp(Math.floor(y * h), 0, h - 1);
+    const r = Math.max(1, Math.round(Math.min(w, h) / 700));
+    const l = Math.max(0, px - r), t = Math.max(0, py - r);
+    const { data } = ctx.getImageData(l, t, Math.min(w, px + r + 1) - l, Math.min(h, py + r + 1) - t);
+    const rgb = [0, 0, 0];
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 150) continue;
+      for (let k = 0; k < 3; k++) rgb[k] += data[i + k];
+      count++;
+    }
+    if (!count) { $('result').textContent = '这里是透明背景，请试试别的位置。'; return; }
+    hasColor = true;
+    points[tool] = { x, y };
+    draft[tool] = toHex(rgb.map(n => n / count));
+    $('result').textContent = labels[tool] + '已取色 ' + draft[tool].toUpperCase() + '。可以继续点选其他部位。';
+    mark();
+  }
+  function mode(key) {
+    tool = key;
+    lens.hidden = true;
+    drag = null;
+    const face = key === 'face';
+    $('sample-tip').textContent = face ? '在照片上拖出选框，或点一下宠物脸中心。尽量避开背景。' : '在照片上点选' + labels[key] + '的颜色。按住拖动可放大查看。';
+    $('size').parentElement.hidden = !face;
+    if (face) estimate();
+    else {
+      $('result').textContent = labels[key] + '当前为 ' + draft[key].toUpperCase();
+      mark();
+    }
+  }
+  $('auto').onclick = () => mode('face');
+  $('size').oninput = () => { box = centered(box.x, box.y, $('size').value / 100); estimate(); };
+  function normalized(event) {
+    const r = canvas.getBoundingClientRect();
+    return { x: clamp((event.clientX - r.left) / r.width, 0, 1), y: clamp((event.clientY - r.top) / r.height, 0, 1) };
+  }
+  function magnify({ x, y }) {
+    const side = Math.max(9, Math.min(canvas.width, canvas.height) * 0.095);
+    zoom.imageSmoothingEnabled = false;
+    zoom.fillStyle = '#fff';
+    zoom.fillRect(0, 0, 126, 126);
+    zoom.drawImage(canvas, x * canvas.width - side * 0.5, y * canvas.height - side * 0.5, side, side, 0, 0, 126, 126);
+    zoom.beginPath(); zoom.arc(63, 63, 6, 0, Math.PI * 2);
+    zoom.strokeStyle = '#fff'; zoom.lineWidth = 3; zoom.stroke();
+    zoom.strokeStyle = '#000'; zoom.lineWidth = 1; zoom.stroke();
+    lens.style.left = x > 0.5 ? '7px' : 'auto';
+    lens.style.right = x > 0.5 ? 'auto' : '7px';
+    lens.hidden = false;
+  }
+  function dragTo(e) {
+    const p = normalized(e);
+    if (tool === 'face') {
+      const dx = Math.abs(p.x - drag.x), dy = Math.abs(p.y - drag.y);
+      if (dx > 0.025 && dy > 0.025) box = region((drag.x + p.x) / 2, (drag.y + p.y) / 2, dx, dy);
+      else box = region(p.x, p.y, drag.w, drag.h);
+      mark();
+    } else {
+      magnify(p);
+      pickPoint(p.x, p.y);
+    }
+  }
+  source.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    drag = { ...normalized(e), id: e.pointerId, w: box.w, h: box.h };
+    source.setPointerCapture(e.pointerId);
+    dragTo(e);
+  };
+  source.onpointermove = e => { if (drag?.id === e.pointerId) dragTo(e); };
+  source.onpointerup = e => {
+    if (drag?.id !== e.pointerId) return;
+    dragTo(e);
+    if (tool === 'face') estimate();
+    drag = null; lens.hidden = true;
+  };
+  source.onpointercancel = () => { drag = null; lens.hidden = true; if (tool === 'face') estimate(); };
+  source.onkeydown = e => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Enter', '-', '+', '='].includes(e.key)) return;
+    e.preventDefault();
+    const p = points[tool] || box;
+    const step = e.shiftKey ? 0.05 : 0.008;
+    const x = clamp(p.x + step * ((e.key === 'ArrowRight') - (e.key === 'ArrowLeft')), 0, 1);
+    const y = clamp(p.y + step * ((e.key === 'ArrowDown') - (e.key === 'ArrowUp')), 0, 1);
+    if (tool === 'face') {
+      const ratio = e.key === '-' ? 0.91 : ['+', '='].includes(e.key) ? 1.1 : 1;
+      box = region(x, y, box.w * ratio, box.h * ratio);
+      estimate();
+    } else pickPoint(x, y);
+  };
+
+  async function openPhoto(file, initialTool = 'face') {
+    const seq = ++request;
+    const url = file ? URL.createObjectURL(file) : currentPhoto;
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      if (seq !== request) return;
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!(w && h)) throw Error('empty');
+      const scale = Math.min(1, 1600 / Math.max(w, h));
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      photo = file ? canvas.toDataURL('image/png') : currentPhoto;
+      box = file ? centered(0.5, 0.45, 0.61) : { ...currentBox };
+      draft = { ...state, sourceKind: 'base', customSheet: null };
+      if (file && currentPhoto === examplePhoto && !importedProfile && state.name === initial.name) draft.name = '咪咪';
+      points = {}; hasColor = true;
+      $('toast').hidden = true;
+      mode(initialTool);
+      sampler.showModal();
+    } catch {
+      tell('无法读取这张照片。请使用 JPG、PNG 或 WebP，HEIC 可先转换为 JPG。');
+    } finally {
+      if (file) URL.revokeObjectURL(url);
+    }
+  }
+
+  function loadPhotoFile(file) {
+    if (!file) return;
+    if (!/^(image\/(jpeg|png|webp|heic|heif))$/i.test(file.type) &&
+      !(!file.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name))) {
+      return tell('请选择 JPG、PNG 或 WebP 宠物照片。');
+    }
+    if (file.size > 40 * 1024 * 1024) return tell('照片超过 40 MB，请先缩小图片再试。');
+    openPhoto(file);
+  }
+
+  $('apply').onclick = () => {
+    if (!hasColor) return;
+    currentPhoto = photo;
+    currentBox = { ...box };
+    importedProfile = false;
+    replaceState({ ...draft, sourceKind: 'base', customSheet: null });
+    sampler.close();
+    tell('专属配色已应用到手绘肖像画！选好花纹后可以试试招手。');
+  };
+  sampler.onclose = () => {
+    canvas.width = canvas.height = 1;
+    zoom.clearRect(0, 0, lens.width, lens.height);
+    photo = null; draft = null; drag = null; lens.hidden = true;
+  };
+  $('photo').onclick = () => openPhoto();
+  $('pick').onclick = () => openPhoto(null, 'coat');
+  $('choose').onclick = () => $('upload').click();
+  $('upload').onchange = e => { loadPhotoFile(e.target.files[0]); e.target.value = ''; };
+
+  // ---- Free AI 4-panel Sheet Import & Auto-Matting ----
+  async function importFourPanelSheet(file, closeDialog = false) {
+    if (!file) return;
+    if (file.size > 16 * 1024 * 1024) {
+      tell('图片超过 16 MB，请先压缩后再导入。');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const norm = await MiRig.normalizeSheet(String(reader.result || ''));
+        await MiRig.decode(norm.sheet);
+        importedProfile = false;
+        replaceState({ ...state, sourceKind: 'customSheet', customSheet: norm.sheet }, true);
+        if (closeDialog && $('ai-dialog').open) $('ai-dialog').close();
+        tell(norm.matted ? '已自动智能去背并导入 AI 四格原画！' : '已导入透明 AI 四格原画！');
+      } catch (err) {
+        const msg = err?.message || '无法识别四格原画，请确认四格排版无分隔线。';
+        if ($('ai-dialog').open) $('ai-note').textContent = msg;
+        tell(msg);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  $('ai-open').onclick = () => { $('ai-note').textContent = ''; $('ai-dialog').showModal(); };
+  $('import-sheet').onclick = () => $('sheet-upload').click();
+  $('sheet-upload').onchange = e => { importFourPanelSheet(e.target.files[0], true); e.target.value = ''; };
+
+  $('dl-template').onclick = async () => {
+    const sheetData = await toDataURL(ART.sheet);
+    const bytes = atob(sheetData.split(',')[1]);
+    saveBlob(new Blob([Uint8Array.from(bytes, c => c.charCodeAt(0))], { type: 'image/png' }), '宠物肖像四格参考模板.png', $('ai-note'));
+  };
+
+  $('copy-prompt').onclick = async () => {
+    const extra = $('ai-traits').value.trim();
+    const nm = validName(state.name);
+    const value = ART.prompt + (extra ? '\n\n【宠物特征补充】\n- 宠物名字：' + nm + '\n- 需保留细节：' + extra + '\nOwner appearance notes: ' + JSON.stringify(extra) : '');
+    try {
+      await navigator.clipboard.writeText(value);
+      $('ai-note').textContent = '已复制中英双语提示词！粘贴到豆包 / 即梦 / Gemini / ChatGPT 即可免费出图。';
+      tell('已复制免费 AI 提示词。');
+    } catch {
+      saveBlob(new Blob([value], { type: 'text/plain;charset=utf-8' }), '宠物卡通肖像提示词.txt', $('ai-note'));
+    }
+  };
+
+  // ---- Drag & Drop on whole page (supports real photo OR .pawtrait / .mimepet / .json) ----
+  const dropHint = document.querySelector('.drop-hint');
+  document.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (!document.querySelector('dialog[open]') && e.dataTransfer.types.includes('Files')) {
+      dropHint.hidden = false;
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) dropHint.hidden = true; });
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    dropHint.hidden = true;
+    if (document.querySelector('dialog[open]')) return;
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (/\.(pawtrait|mimepet|json)$/i.test(file.name)) openProfileFile(file);
+    else loadPhotoFile(file);
+  });
+
+  // ---- Profile Import (.pawtrait / .mimepet / legacy .json / 4-panel PNG) ----
+  async function openProfileFile(file) {
+    if (!file) return;
+    if (/^image\//i.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name)) {
+      return importFourPanelSheet(file, false);
+    }
+    try {
+      if (file.size > 20 * 1024 * 1024) throw Error('文件过大');
+      const data = JSON.parse(await file.text());
+      // Case A: Pawtrait v1 project file
+      if (data?.app === 'pawtrait' && data?.version === 1) {
+        const next = { ...initial };
+        next.name = validName(data.name);
+        if (patterns.includes(data.pattern)) next.pattern = data.pattern;
+        for (const k of fields) {
+          if (typeof data[k] === 'string' && /^#[0-9a-f]{6}$/i.test(data[k])) next[k] = data[k].toLowerCase();
+        }
+        if (styles.includes(data.style)) next.style = data.style;
+        if (Number.isFinite(data.amount)) next.amount = clamp(Math.round(data.amount), 0, 100);
+        if (data.sourceKind === 'customSheet' && typeof data.customSheet === 'string') {
+          await MiRig.decode(data.customSheet);
+          next.sourceKind = 'customSheet';
+          next.customSheet = data.customSheet;
+        } else if (['base', 'trial', 'black'].includes(data.sourceKind)) {
+          next.sourceKind = data.sourceKind;
+        }
+        importedProfile = true;
+        replaceState(next);
+        return tell('已打开肖像工程档案「' + next.name + '」。');
+      }
+      // Case B: Mi&Me v4/v5 .mimepet sheet archive
+      if (typeof data?.sheet === 'string') {
+        const norm = await MiRig.normalizeSheet(data.sheet);
+        await MiRig.decode(norm.sheet);
+        const next = {
+          ...state,
+          name: validName(data.name || state.name),
+          style: styles.includes(data.filter?.style) ? data.filter.style : state.style,
+          amount: Number.isFinite(data.filter?.amount) ? clamp(Math.round(data.filter.amount), 0, 100) : state.amount,
+          sourceKind: 'customSheet',
+          customSheet: norm.sheet
+        };
+        importedProfile = true;
+        replaceState(next);
+        return tell('已导入通用动画档案「' + next.name + '」。');
+      }
+      // Case C: Legacy v3 color-recipe JSON
+      if (data?.version === 1 && typeof data.name === 'string' && patterns.includes(data.pattern)) {
+        const next = { ...initial, name: validName(data.name), pattern: data.pattern, sourceKind: 'base', customSheet: null };
+        for (const k of fields) {
+          if (typeof data[k] === 'string' && /^#[0-9a-f]{6}$/i.test(data[k])) next[k] = data[k].toLowerCase();
+        }
+        if (styles.includes(data.style)) next.style = data.style;
+        if (Number.isFinite(data.amount)) next.amount = clamp(Math.round(data.amount), 0, 100);
+        importedProfile = true;
+        replaceState(next);
+        return tell('已打开配色档案「' + next.name + '」，已自动应用到新版手绘形象。');
+      }
+      throw Error('invalid');
+    } catch {
+      tell('无法读取这个档案。请选择 .pawtrait、.mimepet、.json 或四格原画图片。');
+    }
+  }
+
+  $('import').onclick = () => $('profile').click();
+  $('profile').onchange = e => { openProfileFile(e.target.files[0]); e.target.value = ''; };
+
+  // ---- Export Engine (Browser download + Native macOS NSSavePanel bridge!) ----
+  function saveBlob(blob, filename, noteEl) {
+    const cleanName = filename.replace(/[<>:"/\\|?*]/g, '_');
+    if (nativeBridge) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const b64 = String(reader.result || '').split(',')[1] || '';
+        nativeBridge.postMessage({ action: 'save', filename: cleanName, base64: b64 });
+      };
+      reader.readAsDataURL(blob);
+      if (noteEl) noteEl.textContent = '已调起系统保存窗口，请选择保存位置。';
+      return;
+    }
+    const a = document.createElement('a');
+    a.download = cleanName;
+    a.href = URL.createObjectURL(blob);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (noteEl) noteEl.textContent = '已发起下载「' + cleanName + '」，请在浏览器下载列表中查看。';
+  }
+
+  // Render 1200x1500 print-ready Polaroid / Storybook Framed Portrait Poster PNG!
+  async function renderPortraitCardBlob() {
+    const W = 1200, H = 1500;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+
+    // Warm cream archival paper card
+    x.fillStyle = '#fffdf7';
+    x.fillRect(0, 0, W, H);
+
+    // Subtle double botanical frame line
+    x.strokeStyle = '#dfd8c7';
+    x.lineWidth = 3;
+    x.strokeRect(24, 24, W - 48, H - 48);
+
+    // Inner portrait art window (1060 x 1060)
+    const fx = 70, fy = 74, fw = 1060, fh = 1060;
+    x.save();
+    x.beginPath();
+    x.roundRect(fx, fy, fw, fh, 24);
+    x.clip();
+
+    // Draw dreamy starry snowfield / meadow backdrop centered
+    const bg = $('meadow');
+    const bgScale = Math.max(fw / bg.naturalWidth, fh / bg.naturalHeight);
+    const bw = bg.naturalWidth * bgScale, bh = bg.naturalHeight * bgScale;
+    x.drawImage(bg, fx + (fw - bw) * 0.5, fy + (fh - bh) * 0.5, bw, bh);
+
+    // Gentle sunlit vignette so the portrait pops
+    const vig = x.createRadialGradient(fx + fw * 0.5, fy + fh * 0.52, fw * 0.16, fx + fw * 0.5, fy + fh * 0.52, fw * 0.66);
+    vig.addColorStop(0, 'rgba(255,253,245,0.08)');
+    vig.addColorStop(1, 'rgba(135,108,86,0.14)');
+    x.fillStyle = vig;
+    x.fillRect(fx, fy, fw, fh);
+
+    // Soft grounded shadow under the cat
+    const sh = x.createRadialGradient(fx + fw * 0.5, fy + fh * 0.855, 18, fx + fw * 0.5, fy + fh * 0.855, 225);
+    sh.addColorStop(0, 'rgba(92,65,44,0.20)');
+    sh.addColorStop(1, 'rgba(92,65,44,0)');
+    x.fillStyle = sh;
+    x.beginPath();
+    x.ellipse(fx + fw * 0.5, fy + fh * 0.855, 225, 42, 0, 0, Math.PI * 2);
+    x.fill();
+
+    // Draw high-res 1024x1024 v5 hand-drawn cat in current pose, colors & style!
+    const catCanvas = player.still(1024);
+    if (catCanvas) {
+      x.drawImage(catCanvas, fx + (fw - 880) * 0.5, fy + 115, 880, 880);
+    }
+    x.restore();
+
+    // Crisp inner border around art window
+    x.strokeStyle = 'rgba(148,118,86,0.28)';
+    x.lineWidth = 2.5;
+    x.beginPath();
+    x.roundRect(fx, fy, fw, fh, 24);
+    x.stroke();
+
+    // Handwritten-style Polaroid caption strip
+    const nm = validName(state.name);
+    x.save();
+    x.font = 'bold 64px "Times New Roman", SimSun, "Songti SC", serif';
+    const textW = Math.min(x.measureText(nm).width, 780);
+    // Warm butter highlighter stroke behind pet name
+    x.translate(W * 0.5, 1264);
+    x.rotate(-0.015);
+    x.fillStyle = 'rgba(255, 217, 151, 0.72)';
+    x.beginPath();
+    x.roundRect(-textW * 0.5 - 24, -10, textW + 48, 30, 12);
+    x.fill();
+    x.fillStyle = '#1b140e';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(nm, 0, -4, 820);
+    x.restore();
+
+    // Date & style caption
+    const now = new Date();
+    const dateStr = now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + String(now.getDate()).padStart(2, '0');
+    const styleNames = { original: '原画手绘', crayon: '蜡笔质感', water: '清透水彩', oil: '复古油画', pencil: '柔彩铅笔' };
+    x.font = '26px "Times New Roman", SimSun, "Songti SC", serif';
+    x.fillStyle = '#6c6154';
+    x.textAlign = 'center';
+    x.fillText('Pawtrait · 宠物卡通肖像画 · ' + (styleNames[state.style] || '手绘') + ' · ' + dateStr, W * 0.5, 1368);
+
+    // Decorative peach paw seal stamp on bottom right
+    x.save();
+    x.translate(1062, 1344);
+    x.rotate(-0.18);
+    x.fillStyle = '#ffc9ac';
+    x.strokeStyle = '#55382a';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.ellipse(0, 0, 34, 31, 0, 0, Math.PI * 2);
+    x.fill();
+    x.stroke();
+    // Tiny paw print inside seal
+    x.fillStyle = '#55382a';
+    for (const [px, py, rx, ry] of [[-12, -9, 4.3, 5.2], [0, -14, 4.3, 5.2], [12, -9, 4.3, 5.2], [0, 4, 10, 8.2]]) {
+      x.beginPath();
+      x.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.restore();
+
+    return new Promise(resolve => c.toBlob(resolve, 'image/png'));
+  }
+
+  $('export').onclick = () => { $('export-note').textContent = ''; $('delivery').showModal(); };
+  for (const b of all('[data-export]')) {
+    b.onclick = async () => {
+      const kind = b.dataset.export;
+      const baseName = validName(state.name);
+      const note = $('export-note');
+      if (kind === 'card') {
+        const blob = await renderPortraitCardBlob();
+        if (blob) saveBlob(blob, baseName + '的卡通肖像纪念卡.png', note);
+        else note.textContent = '未能生成肖像纪念卡，请重试。';
+      } else if (kind === 'png') {
+        const stillCanvas = player.still(1024);
+        if (!stillCanvas) { note.textContent = '图像尚未就绪，请稍候。'; return; }
+        stillCanvas.toBlob(blob => {
+          if (blob) saveBlob(blob, baseName + '的卡通肖像贴纸.png', note);
+          else note.textContent = '未能生成透明贴图，请重试。';
+        }, 'image/png');
+      } else if (kind === 'html') {
+        const [sheetData, meadowData] = await Promise.all([getCurrentSheetDataURL(), toDataURL('./assets/meadow.webp')]);
+        const spec = {
+          version: 2,
+          name: baseName,
+          sheet: sheetData,
+          filter: { style: state.style, amount: state.amount }
+        };
+        saveBlob(new Blob([portablePortraitHTML(spec, meadowData)], { type: 'text/html;charset=utf-8' }), baseName + '的互动肖像.html', note);
+      } else if (kind === 'pawtrait') {
+        const proj = {
+          app: 'pawtrait',
+          version: 1,
+          name: baseName,
+          pattern: state.pattern,
+          coat: state.coat,
+          stripe: state.stripe,
+          muzzle: state.muzzle,
+          eyes: state.eyes,
+          collar: state.collar,
+          style: state.style,
+          amount: state.amount,
+          sourceKind: state.sourceKind,
+          ...(state.sourceKind === 'customSheet' && state.customSheet ? { customSheet: state.customSheet } : {})
+        };
+        saveBlob(new Blob([JSON.stringify(proj, null, 2)], { type: 'application/json' }), baseName + '的肖像工程.pawtrait', note);
+      } else if (kind === 'mimepet') {
+        const pkg = {
+          version: 2,
+          name: baseName,
+          sheet: await getCurrentSheetDataURL(),
+          filter: { style: state.style, amount: state.amount }
+        };
+        saveBlob(new Blob([JSON.stringify(pkg)], { type: 'application/json' }), baseName + '的桌宠.mimepet', note);
+      }
+    };
+  }
+
+  // Expose menu hooks for native macOS app menu bar
+  window.pawtraitApp = {
+    openPhoto: () => $('upload').click(),
+    openProfile: () => $('profile').click(),
+    openExport: () => { $('export-note').textContent = ''; $('delivery').showModal(); },
+    openAI: () => { $('ai-note').textContent = ''; $('ai-dialog').showModal(); },
+    reset: () => $('restore').click(),
+    notifySaved: (msg) => { $('export-note').textContent = msg; tell(msg); }
+  };
+
+  // Boot: show v5 base sheet immediately, then initialize live watercolor recolorer in background (~40ms)
+  (async () => {
+    refreshUI();
+    activePose('sit');
+    setMotion();
+    try {
+      recolorer = await MiRig.createRecolorer(ART.sheet, ART.maskFur, ART.maskAccent, ART.maskCalico);
+      syncCatVisual(true);
+    } catch (e) {
+      console.error('Recolorer init warning:', e);
+    }
+  })();
+})();
+
+</script>
+</body>
+</html>
